@@ -3,6 +3,7 @@
     "rootNamespace": "ScrapCircuit.Character",
     "references": [
         "ScrapCircuit.Core",
+        "ScrapCircuit.Combat",
         "Unity.InputSystem",
         "Unity.Cinemachine"
     ],
