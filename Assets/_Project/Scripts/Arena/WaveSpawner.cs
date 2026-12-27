@@ -8,21 +8,21 @@ using UnityEngine.AI;
 namespace ScrapCircuit.Arena
 {
     /// <summary>
-    /// Basic zero-GC pooled wave spawner.
-    /// Pre-instantiates enemies once at Awake(), spawns one per spawn point each wave,
-    /// and respawns the next wave after delayBetweenWaves once all active enemies are defeated.
+    /// Zero-GC pooled wave spawner supporting multiple enemy types.
+    /// Pre-warms a dedicated pool per enemy prefab and picks randomly among enemy types
+    /// for each spawn point on every wave.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class WaveSpawner : MonoBehaviour
     {
         [Header("Wave Configuration")]
-        [SerializeField] private GameObject enemyPrefab;
+        [SerializeField] private GameObject[] enemyPrefabs;
         [SerializeField] private Transform[] spawnPoints;
         [SerializeField, Min(0f)] private float delayBetweenWaves = 2f;
         [SerializeField] private Transform playerTarget;
 
-        private readonly List<GameObject> _pool = new List<GameObject>(8);
-        private readonly Stack<GameObject> _available = new Stack<GameObject>(8);
+        private Stack<GameObject>[] _poolsByType;
+        private readonly Dictionary<int, int> _instanceToTypeIndex = new Dictionary<int, int>(32);
 
         private int _currentWave;
         private int _aliveCount;
@@ -45,7 +45,7 @@ namespace ScrapCircuit.Arena
                 }
             }
 
-            PrewarmPool();
+            PrewarmPools();
         }
 
         private void Start()
@@ -68,34 +68,50 @@ namespace ScrapCircuit.Arena
             }
         }
 
-        private void PrewarmPool()
+        private void PrewarmPools()
         {
-            if (enemyPrefab == null || spawnPoints == null || spawnPoints.Length == 0)
+            if (enemyPrefabs == null || enemyPrefabs.Length == 0 || spawnPoints == null || spawnPoints.Length == 0)
             {
                 return;
             }
 
-            int poolSize = spawnPoints.Length;
-            for (int i = 0; i < poolSize; i++)
-            {
-                GameObject instance = Instantiate(enemyPrefab, transform);
-                instance.name = $"{enemyPrefab.name}_Pooled_{i + 1}";
-                instance.SetActive(false);
+            int typeCount = enemyPrefabs.Length;
+            int perTypeCount = spawnPoints.Length;
+            _poolsByType = new Stack<GameObject>[typeCount];
 
-                PooledDespawnOnDeath despawn = instance.GetComponent<PooledDespawnOnDeath>();
-                if (despawn != null)
+            for (int typeIdx = 0; typeIdx < typeCount; typeIdx++)
+            {
+                Stack<GameObject> stack = new Stack<GameObject>(perTypeCount);
+                _poolsByType[typeIdx] = stack;
+
+                GameObject prefab = enemyPrefabs[typeIdx];
+                if (prefab == null)
                 {
-                    despawn.BindPoolRelease(OnEnemyDespawned);
+                    continue;
                 }
 
-                _pool.Add(instance);
-                _available.Push(instance);
+                for (int i = 0; i < perTypeCount; i++)
+                {
+                    GameObject instance = Instantiate(prefab, transform);
+                    instance.name = $"{prefab.name}_Pooled_{i + 1}";
+                    instance.SetActive(false);
+
+                    _instanceToTypeIndex[instance.GetInstanceID()] = typeIdx;
+
+                    PooledDespawnOnDeath despawn = instance.GetComponent<PooledDespawnOnDeath>();
+                    if (despawn != null)
+                    {
+                        despawn.BindPoolRelease(OnEnemyDespawned);
+                    }
+
+                    stack.Push(instance);
+                }
             }
         }
 
         private void SpawnNextWave()
         {
-            if (spawnPoints == null || spawnPoints.Length == 0 || _available.Count == 0)
+            if (spawnPoints == null || spawnPoints.Length == 0 || _poolsByType == null || _poolsByType.Length == 0)
             {
                 return;
             }
@@ -105,18 +121,18 @@ namespace ScrapCircuit.Arena
 
             for (int i = 0; i < spawnPoints.Length; i++)
             {
-                if (_available.Count == 0)
-                {
-                    break;
-                }
-
                 Transform spawnPoint = spawnPoints[i];
                 if (spawnPoint == null)
                 {
                     continue;
                 }
 
-                GameObject enemy = _available.Pop();
+                GameObject enemy = PopRandomAvailableEnemy();
+                if (enemy == null)
+                {
+                    break;
+                }
+
                 Vector3 spawnPos = spawnPoint.position;
                 if (NavMesh.SamplePosition(spawnPos, out NavMeshHit navHit, 2.5f, NavMesh.AllAreas))
                 {
@@ -131,12 +147,7 @@ namespace ScrapCircuit.Arena
                     despawn.PrepareForReuse();
                 }
 
-                TorchEnemyController torchCtrl = enemy.GetComponent<TorchEnemyController>();
-                if (torchCtrl != null && playerTarget != null)
-                {
-                    torchCtrl.SetTarget(playerTarget);
-                }
-
+                AssignTarget(enemy);
                 enemy.SetActive(true);
 
                 NavMeshAgent agent = enemy.GetComponent<NavMeshAgent>();
@@ -151,6 +162,44 @@ namespace ScrapCircuit.Arena
             WaveStarted?.Invoke(_currentWave);
         }
 
+        private GameObject PopRandomAvailableEnemy()
+        {
+            int typeCount = _poolsByType.Length;
+            int startIdx = UnityEngine.Random.Range(0, typeCount);
+
+            for (int offset = 0; offset < typeCount; offset++)
+            {
+                int idx = (startIdx + offset) % typeCount;
+                if (_poolsByType[idx] != null && _poolsByType[idx].Count > 0)
+                {
+                    return _poolsByType[idx].Pop();
+                }
+            }
+
+            return null;
+        }
+
+        private void AssignTarget(GameObject enemy)
+        {
+            if (playerTarget == null)
+            {
+                return;
+            }
+
+            TorchEnemyController torch = enemy.GetComponent<TorchEnemyController>();
+            if (torch != null)
+            {
+                torch.SetTarget(playerTarget);
+                return;
+            }
+
+            RivetGunnerController gunner = enemy.GetComponent<RivetGunnerController>();
+            if (gunner != null)
+            {
+                gunner.SetTarget(playerTarget);
+            }
+        }
+
         private void OnEnemyDespawned(GameObject enemy)
         {
             if (enemy == null || !enemy.activeSelf)
@@ -159,7 +208,15 @@ namespace ScrapCircuit.Arena
             }
 
             enemy.SetActive(false);
-            _available.Push(enemy);
+
+            if (_instanceToTypeIndex.TryGetValue(enemy.GetInstanceID(), out int typeIdx) &&
+                _poolsByType != null &&
+                typeIdx >= 0 &&
+                typeIdx < _poolsByType.Length &&
+                _poolsByType[typeIdx] != null)
+            {
+                _poolsByType[typeIdx].Push(enemy);
+            }
 
             _aliveCount = Mathf.Max(0, _aliveCount - 1);
             if (_aliveCount == 0 && !_waitingForNextWave)

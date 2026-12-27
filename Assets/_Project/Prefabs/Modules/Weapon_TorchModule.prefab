@@ -169,8 +169,8 @@ ParticleSystem:
     startSpeed:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 13.5
-      minScalar: 10.5
+      scalar: 15.6
+      minScalar: 12.2
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -4895,7 +4895,7 @@ MonoBehaviour:
   flameParticles: {fileID: 5628491817301998336}
   damagePerSecond: 25
   damageTickInterval: 0.2
-  flameLength: 3.9
+  flameLength: 4.5
   flameConeHalfAngle: 16
   flameBeamRadius: 0.35
 --- !u!1 &5524849144146909695

@@ -34,8 +34,10 @@ namespace ScrapCircuit.Enemies
         [SerializeField, Range(5f, 90f)] private float aimAngleTolerance = 35f;
         [SerializeField, Min(1f)] private float aimTurnSpeed = 10f;
         [SerializeField, Min(0f)] private float windupDuration = 0.35f;
-        [SerializeField, Min(0.1f)] private float burstDuration = 1.25f;
-        [SerializeField, Min(0.1f)] private float cooldownDuration = 0.85f;
+        [SerializeField, Min(0.1f)] private float burstDuration = 1.45f;
+        [SerializeField, Min(0.1f)] private float cooldownDuration = 0.45f;
+        [Tooltip("Fraction of Move Speed kept while actively spraying flames so the enemy pressures moving players.")]
+        [SerializeField, Range(0f, 1f)] private float firingMoveSpeedMultiplier = 0.8f;
 
         [Header("Torch Damage")]
         [SerializeField, Min(0f)] private float damagePerSecond = 20f;
@@ -198,7 +200,10 @@ namespace ScrapCircuit.Enemies
 
         private void UpdateWindup(float dt, Vector3 toTarget, float distance)
         {
-            _agent.isStopped = true;
+            _agent.isStopped = false;
+            _agent.speed = MoveSpeed * firingMoveSpeedMultiplier;
+            _agent.stoppingDistance = Mathf.Min(StoppingDistance, 1.5f);
+            UpdateDestination(dt);
             FaceDirection(toTarget, dt);
 
             if (distance > AttackExitRange || !HasLineOfSightToTarget())
@@ -216,15 +221,19 @@ namespace ScrapCircuit.Enemies
 
         private void UpdateFiring(float dt, Vector3 toTarget, float distance)
         {
-            _agent.isStopped = true;
-            FaceDirection(toTarget, dt);
-
             bool hasLos = HasLineOfSightToTarget();
             if (!hasLos || distance > AttackExitRange)
             {
                 EnterChasing();
                 return;
             }
+
+            // Keep pressing forward while spraying flames so the player must dash or use cover.
+            _agent.isStopped = false;
+            _agent.speed = MoveSpeed * firingMoveSpeedMultiplier;
+            _agent.stoppingDistance = 1.4f;
+            UpdateDestination(dt);
+            FaceDirection(toTarget, dt);
 
             _damageTickTimer -= dt;
             if (_damageTickTimer <= 0f)
@@ -263,7 +272,7 @@ namespace ScrapCircuit.Enemies
         {
             _state = State.Windup;
             _stateTimer = WindupDuration;
-            _agent.isStopped = true;
+            _agent.isStopped = false;
             SetFlameActive(false);
         }
 
@@ -272,7 +281,7 @@ namespace ScrapCircuit.Enemies
             _state = State.Firing;
             _stateTimer = BurstDuration;
             _damageTickTimer = 0f;
-            _agent.isStopped = true;
+            _agent.isStopped = false;
             SetFlameActive(true);
         }
 
@@ -450,10 +459,13 @@ namespace ScrapCircuit.Enemies
         {
             if (_agent != null)
             {
-                _agent.speed = MoveSpeed;
+                if (_state != State.Firing && _state != State.Windup)
+                {
+                    _agent.speed = MoveSpeed;
+                }
                 _agent.acceleration = Acceleration;
                 _agent.angularSpeed = AngularSpeed;
-                if (_state != State.Chasing)
+                if (_state != State.Chasing && _state != State.Firing && _state != State.Windup)
                 {
                     _agent.stoppingDistance = StoppingDistance;
                 }

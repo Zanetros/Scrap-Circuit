@@ -3,6 +3,7 @@
     "rootNamespace": "ScrapCircuit.Enemies",
     "references": [
         "ScrapCircuit.Core",
+        "ScrapCircuit.Combat",
         "Unity.AI.Navigation"
     ],
     "includePlatforms": [],
