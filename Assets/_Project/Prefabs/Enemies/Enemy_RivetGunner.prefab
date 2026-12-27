@@ -494,6 +494,10 @@ GameObject:
   - component: {fileID: 1567893914533511285}
   - component: {fileID: 3967492816335453630}
   - component: {fileID: 1831463899124336134}
+  - component: {fileID: 5305046561382029411}
+  - component: {fileID: 96586867826958609}
+  - component: {fileID: 2997839696096584770}
+  - component: {fileID: 6311925505284493833}
   m_Layer: 0
   m_Name: Enemy_RivetGunner
   m_TagString: Untagged
@@ -635,3 +639,144 @@ MonoBehaviour:
   target: {fileID: 0}
   muzzlePoint: {fileID: 63269285366860581}
   projectilePrefab: {fileID: 3675969576187789897, guid: 1dffbe2a41cc9984a92504d60d6a2be8, type: 3}
+  audioSource: {fileID: 5305046561382029411}
+  rivetShotClip: {fileID: 8300000, guid: b489e568d41aff6468fc027f84be842c, type: 3}
+  shotVolume: 0.55
+--- !u!82 &5305046561382029411
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8685734801273195374}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 28
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.7
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!114 &96586867826958609
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8685734801273195374}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb9c521193e050043b7909db10050607, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ScrapCircuit.Core::ScrapCircuit.Core.HitFlashFeedback
+  visualRoot: {fileID: 6651290622338170413}
+  flashColor: {r: 1, g: 0.14, b: 0.14, a: 1}
+  flashDuration: 0.1
+--- !u!114 &2997839696096584770
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8685734801273195374}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08d6297cbdc089a46ab67ebb327a086b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ScrapCircuit.Core::ScrapCircuit.Core.DeathSmokeOnDeath
+--- !u!114 &6311925505284493833
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8685734801273195374}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61df109426a4ff43b2fed923f075427, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ScrapCircuit.Core::ScrapCircuit.Core.AudioChannelTag
+  channel: 1
+  baseVolume: 1

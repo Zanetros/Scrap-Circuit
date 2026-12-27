@@ -35,6 +35,11 @@ namespace ScrapCircuit.Character
         [SerializeField, Min(4)] private int initialPoolSize = 16;
         [SerializeField, Min(8)] private int maxPoolSize = 64;
 
+        [Header("Audio")]
+        [SerializeField] private AudioSource audioSource;
+        [SerializeField] private AudioClip basicShotClip;
+        [SerializeField, Range(0f, 1f)] private float shotVolume = 0.55f;
+
         private ObjectPool<BasicProjectile> _projectilePool;
         private Transform _poolContainer;
         private ChassisSocketSystem _socketSystem;
@@ -56,6 +61,11 @@ namespace ScrapCircuit.Character
             if (visualRoot == null)
             {
                 visualRoot = transform;
+            }
+
+            if (audioSource == null)
+            {
+                audioSource = GetComponent<AudioSource>();
             }
 
             InitializePool();
@@ -180,7 +190,14 @@ namespace ScrapCircuit.Character
                 projectileRadius,
                 projectileLifetime,
                 hitMask,
-                ReleaseProjectile);
+                ReleaseProjectile,
+                despawnOffscreen: true);
+
+            if (audioSource != null && basicShotClip != null)
+            {
+                audioSource.pitch = Random.Range(0.96f, 1.05f);
+                audioSource.PlayOneShot(basicShotClip, shotVolume);
+            }
         }
 
         private void InitializePool()

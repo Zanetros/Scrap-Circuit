@@ -21,6 +21,11 @@ namespace ScrapCircuit.Circuit
         [SerializeField] private Transform aimReference;
         [SerializeField] private LayerMask weaponHitMask = ~0;
 
+        [Header("Audio")]
+        [SerializeField] private AudioSource equipAudioSource;
+        [SerializeField] private AudioClip socketEquipClip;
+        [SerializeField, Range(0f, 1f)] private float equipVolume = 0.8f;
+
         private WeaponModuleBase[] _equippedModules;
         private IAimProvider _aimProvider;
         private InputAction _runtimeFallbackFire;
@@ -52,6 +57,11 @@ namespace ScrapCircuit.Circuit
             int count = weaponSocketTransforms != null ? weaponSocketTransforms.Length : 0;
             _equippedModules = new WeaponModuleBase[count];
             _aimProvider = GetComponent<IAimProvider>();
+
+            if (equipAudioSource == null)
+            {
+                equipAudioSource = GetComponent<AudioSource>();
+            }
 
             if (aimReference == null)
             {
@@ -184,6 +194,13 @@ namespace ScrapCircuit.Circuit
 
             _equippedModules[socketIndex] = instance;
             RecalculateMass();
+
+            if (equipAudioSource != null && socketEquipClip != null)
+            {
+                equipAudioSource.pitch = UnityEngine.Random.Range(0.95f, 1.05f);
+                equipAudioSource.PlayOneShot(socketEquipClip, equipVolume);
+            }
+
             ModuleEquipped?.Invoke(socketIndex, definition);
             return true;
         }

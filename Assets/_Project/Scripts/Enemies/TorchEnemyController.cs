@@ -54,6 +54,7 @@ namespace ScrapCircuit.Enemies
         [Header("References")]
         [SerializeField] private Transform target;
         [SerializeField] private ParticleSystem torchFlameParticles;
+        [SerializeField] private AudioSource torchLoopAudio;
 
         private readonly ParticleSystem.Particle[] _particleBuffer = new ParticleSystem.Particle[128];
 
@@ -437,21 +438,34 @@ namespace ScrapCircuit.Enemies
 
         private void SetFlameActive(bool active)
         {
-            if (torchFlameParticles == null)
+            if (torchFlameParticles != null)
             {
-                return;
-            }
-
-            if (active)
-            {
-                if (!torchFlameParticles.isPlaying)
+                if (active)
                 {
-                    torchFlameParticles.Play();
+                    if (!torchFlameParticles.isPlaying)
+                    {
+                        torchFlameParticles.Play();
+                    }
+                }
+                else if (torchFlameParticles.isPlaying)
+                {
+                    torchFlameParticles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
                 }
             }
-            else if (torchFlameParticles.isPlaying)
+
+            if (torchLoopAudio != null)
             {
-                torchFlameParticles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+                if (active)
+                {
+                    if (!torchLoopAudio.isPlaying)
+                    {
+                        torchLoopAudio.Play();
+                    }
+                }
+                else if (torchLoopAudio.isPlaying)
+                {
+                    torchLoopAudio.Stop();
+                }
             }
         }
 

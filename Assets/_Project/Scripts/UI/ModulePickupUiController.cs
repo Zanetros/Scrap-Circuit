@@ -51,6 +51,7 @@ namespace ScrapCircuit.UI
             {
                 _isOpen = false;
                 Time.timeScale = 1f;
+                AudioListener.pause = false;
             }
         }
 
@@ -111,6 +112,7 @@ namespace ScrapCircuit.UI
             }
 
             Time.timeScale = 0f;
+            AudioListener.pause = true;
             _yesButton?.Focus();
         }
 
@@ -238,15 +240,19 @@ namespace ScrapCircuit.UI
 
         private void OnSocketSelected(int socketIndex)
         {
-            if (_activePickup != null && _activeSockets != null && _activePickup.Definition != null)
+            ModulePickup pickup = _activePickup;
+            ChassisSocketSystem sockets = _activeSockets;
+
+            // Unpause AudioListener before equipping so the mechanical socket lock-in SFX plays immediately.
+            CloseModal();
+
+            if (pickup != null && sockets != null && pickup.Definition != null)
             {
-                if (_activeSockets.EquipModuleAtSocket(socketIndex, _activePickup.Definition))
+                if (sockets.EquipModuleAtSocket(socketIndex, pickup.Definition))
                 {
-                    _activePickup.Consume();
+                    pickup.Consume();
                 }
             }
-
-            CloseModal();
         }
 
         private void CloseModal()
@@ -256,6 +262,7 @@ namespace ScrapCircuit.UI
             _isOpen = false;
             HideModalImmediate();
             Time.timeScale = 1f;
+            AudioListener.pause = false;
         }
 
         private void HideModalImmediate()

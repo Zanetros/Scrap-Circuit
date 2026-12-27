@@ -1,0 +1,46 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/_Project/UI/Modals/PauseMenu.uss" />
+    <ui:VisualElement name="pause-overlay" class="pause-overlay pause-overlay--hidden">
+        <ui:VisualElement name="pause-card" class="pause-card">
+            <ui:Label text="PAUSADO" class="pause-title" />
+            <ui:Label text="ÁUDIO" class="pause-section-title" />
+
+            <ui:VisualElement class="volume-row">
+                <ui:VisualElement class="volume-row-header">
+                    <ui:Label text="Master" class="volume-label" />
+                    <ui:Label name="val-master" text="100%" class="volume-percent" />
+                </ui:VisualElement>
+                <ui:Slider name="slider-master" low-value="0" high-value="1" value="1" class="volume-slider" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="volume-row">
+                <ui:VisualElement class="volume-row-header">
+                    <ui:Label text="Player" class="volume-label" />
+                    <ui:Label name="val-player" text="100%" class="volume-percent" />
+                </ui:VisualElement>
+                <ui:Slider name="slider-player" low-value="0" high-value="1" value="1" class="volume-slider" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="volume-row">
+                <ui:VisualElement class="volume-row-header">
+                    <ui:Label text="Inimigos" class="volume-label" />
+                    <ui:Label name="val-enemies" text="100%" class="volume-percent" />
+                </ui:VisualElement>
+                <ui:Slider name="slider-enemies" low-value="0" high-value="1" value="1" class="volume-slider" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="volume-row">
+                <ui:VisualElement class="volume-row-header">
+                    <ui:Label text="Música" class="volume-label" />
+                    <ui:Label name="val-music" text="100%" class="volume-percent" />
+                </ui:VisualElement>
+                <ui:Slider name="slider-music" low-value="0" high-value="1" value="1" class="volume-slider" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="pause-actions">
+                <ui:Button name="btn-resume" text="Continuar" class="pause-btn pause-btn--primary" />
+                <ui:Button name="btn-restart" text="Reiniciar" class="pause-btn pause-btn--secondary" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

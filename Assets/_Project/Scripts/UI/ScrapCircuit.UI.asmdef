@@ -3,7 +3,8 @@
     "rootNamespace": "ScrapCircuit.UI",
     "references": [
         "ScrapCircuit.Core",
-        "ScrapCircuit.Circuit"
+        "ScrapCircuit.Circuit",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

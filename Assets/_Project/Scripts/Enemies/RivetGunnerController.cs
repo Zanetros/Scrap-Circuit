@@ -36,6 +36,9 @@ namespace ScrapCircuit.Enemies
         [SerializeField] private Transform target;
         [SerializeField] private Transform muzzlePoint;
         [SerializeField] private BasicProjectile projectilePrefab;
+        [SerializeField] private AudioSource audioSource;
+        [SerializeField] private AudioClip rivetShotClip;
+        [SerializeField, Range(0f, 1f)] private float shotVolume = 0.55f;
 
         private readonly RaycastHit[] _losBuffer = new RaycastHit[8];
 
@@ -159,7 +162,14 @@ namespace ScrapCircuit.Enemies
                 projectileRadius,
                 projectileLifetime,
                 lineOfSightMask,
-                ReleaseProjectile);
+                ReleaseProjectile,
+                targetTagFilter: "Player");
+
+            if (audioSource != null && rivetShotClip != null)
+            {
+                audioSource.pitch = Random.Range(0.94f, 1.06f);
+                audioSource.PlayOneShot(rivetShotClip, shotVolume);
+            }
         }
 
         private void UpdateDestination(float dt)

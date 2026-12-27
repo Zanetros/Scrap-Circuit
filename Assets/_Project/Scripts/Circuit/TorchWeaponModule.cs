@@ -13,6 +13,7 @@ namespace ScrapCircuit.Circuit
     {
         [Header("References")]
         [SerializeField] private ParticleSystem flameParticles;
+        [SerializeField] private AudioSource flameLoopAudio;
 
         [Header("Torch Stats")]
         [SerializeField, Min(1f)] private float damagePerSecond = 25f;
@@ -203,21 +204,34 @@ namespace ScrapCircuit.Circuit
 
         private void SetFlameActive(bool active)
         {
-            if (flameParticles == null)
+            if (flameParticles != null)
             {
-                return;
-            }
-
-            if (active)
-            {
-                if (!flameParticles.isPlaying)
+                if (active)
                 {
-                    flameParticles.Play();
+                    if (!flameParticles.isPlaying)
+                    {
+                        flameParticles.Play();
+                    }
+                }
+                else if (flameParticles.isPlaying)
+                {
+                    flameParticles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
                 }
             }
-            else if (flameParticles.isPlaying)
+
+            if (flameLoopAudio != null)
             {
-                flameParticles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+                if (active)
+                {
+                    if (!flameLoopAudio.isPlaying)
+                    {
+                        flameLoopAudio.Play();
+                    }
+                }
+                else if (flameLoopAudio.isPlaying)
+                {
+                    flameLoopAudio.Stop();
+                }
             }
         }
     }

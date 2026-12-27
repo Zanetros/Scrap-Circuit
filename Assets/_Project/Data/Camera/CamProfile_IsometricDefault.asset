@@ -13,15 +13,15 @@ MonoBehaviour:
   m_Name: CamProfile_IsometricDefault
   m_EditorClassIdentifier: ScrapCircuit.Character::ScrapCircuit.Character.IsometricCameraProfile
   useOrthographic: 0
-  fieldOfView: 35
+  fieldOfView: 28
   orthographicSize: 8.5
   nearClipPlane: 0.1
   farClipPlane: 200
-  pitchAngle: 45
+  pitchAngle: 38
   yawAngle: 45
-  cameraDistance: 20
-  targetOffset: {x: 0, y: 0.5, z: 0}
-  followDamping: {x: 0.35, y: 0.35, z: 0.35}
+  cameraDistance: 28
+  targetOffset: {x: 0, y: 0.75, z: 0}
+  followDamping: {x: 0.28, y: 0.28, z: 0.28}
   lookaheadEnabled: 1
-  lookaheadTime: 0.15
-  lookaheadSmoothing: 6
+  lookaheadTime: 0.12
+  lookaheadSmoothing: 8

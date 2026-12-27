@@ -20,6 +20,9 @@ namespace ScrapCircuit.Combat
         private float _radius;
         private float _remainingLifetime;
         private LayerMask _hitMask;
+        private string _targetTagFilter;
+        private bool _despawnOffscreen;
+        private Camera _cachedCamera;
         private Action<BasicProjectile> _releaseCallback;
         private bool _active;
 
@@ -32,7 +35,9 @@ namespace ScrapCircuit.Combat
             float radius,
             float lifetime,
             LayerMask hitMask,
-            Action<BasicProjectile> releaseCallback)
+            Action<BasicProjectile> releaseCallback,
+            string targetTagFilter = null,
+            bool despawnOffscreen = false)
         {
             _ownerRoot = ownerRoot;
             _direction = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.forward;
@@ -41,6 +46,12 @@ namespace ScrapCircuit.Combat
             _radius = radius;
             _remainingLifetime = lifetime;
             _hitMask = hitMask;
+            _targetTagFilter = targetTagFilter;
+            _despawnOffscreen = despawnOffscreen;
+            if (_despawnOffscreen && _cachedCamera == null)
+            {
+                _cachedCamera = Camera.main;
+            }
             _releaseCallback = releaseCallback;
             _active = true;
 
@@ -65,6 +76,24 @@ namespace ScrapCircuit.Combat
 
             float stepDistance = _speed * dt;
             Vector3 currentPos = transform.position;
+
+            if (_despawnOffscreen)
+            {
+                if (_cachedCamera == null)
+                {
+                    _cachedCamera = Camera.main;
+                }
+
+                if (_cachedCamera != null)
+                {
+                    Vector3 vp = _cachedCamera.WorldToViewportPoint(currentPos);
+                    if (vp.z < 0f || vp.x < -0.02f || vp.x > 1.02f || vp.y < -0.02f || vp.y > 1.02f)
+                    {
+                        ReturnToPool();
+                        return;
+                    }
+                }
+            }
 
             int hitCount = Physics.SphereCastNonAlloc(
                 currentPos,
@@ -91,6 +120,22 @@ namespace ScrapCircuit.Combat
                     if (_ownerRoot != null && (hitTf == _ownerRoot || hitTf.IsChildOf(_ownerRoot)))
                     {
                         continue;
+                    }
+
+                    // Ignore friendly damageable units (prevent enemy friendly fire) while still hitting walls.
+                    if (!string.IsNullOrEmpty(_targetTagFilter))
+                    {
+                        IDamageable hitDmg = _hitBuffer[i].collider != null
+                            ? _hitBuffer[i].collider.GetComponentInParent<IDamageable>()
+                            : null;
+                        if (hitDmg != null)
+                        {
+                            Component dmgComp = hitDmg as Component;
+                            if (dmgComp != null && !dmgComp.CompareTag(_targetTagFilter))
+                            {
+                                continue;
+                            }
+                        }
                     }
 
                     if (_hitBuffer[i].distance < closestDist)

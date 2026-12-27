@@ -14,6 +14,9 @@ namespace ScrapCircuit.Circuit
         [Header("References")]
         [SerializeField] private Transform muzzlePoint;
         [SerializeField] private BasicProjectile projectilePrefab;
+        [SerializeField] private AudioSource audioSource;
+        [SerializeField] private AudioClip rivetShotClip;
+        [SerializeField, Range(0f, 1f)] private float shotVolume = 0.65f;
 
         [Header("Rivet Cannon Stats")]
         [SerializeField, Min(0.5f)] private float fireRate = 2.6f;
@@ -84,7 +87,14 @@ namespace ScrapCircuit.Circuit
                 projectileRadius,
                 projectileLifetime,
                 HitMask,
-                ReleaseProjectile);
+                ReleaseProjectile,
+                despawnOffscreen: true);
+
+            if (audioSource != null && rivetShotClip != null)
+            {
+                audioSource.pitch = Random.Range(0.94f, 1.06f);
+                audioSource.PlayOneShot(rivetShotClip, shotVolume);
+            }
         }
 
         public override void OnDetached()

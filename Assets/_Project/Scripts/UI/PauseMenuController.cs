@@ -1,0 +1,267 @@
+using ScrapCircuit.Core;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
+
+namespace ScrapCircuit.UI
+{
+    /// <summary>
+    /// Pause menu toggled via Esc or Gamepad Start.
+    /// Freezes Time.timeScale and exposes Master, Player, Enemies, and Music volume sliders.
+    /// </summary>
+    [DisallowMultipleComponent]
+    [RequireComponent(typeof(UIDocument))]
+    public sealed class PauseMenuController : MonoBehaviour
+    {
+        [Header("Input")]
+        [SerializeField] private InputActionReference pauseActionReference;
+
+        private UIDocument _uiDocument;
+        private InputAction _runtimeFallbackPause;
+
+        private VisualElement _overlay;
+        private Slider _masterSlider;
+        private Slider _playerSlider;
+        private Slider _enemiesSlider;
+        private Slider _musicSlider;
+        private Label _masterValueLabel;
+        private Label _playerValueLabel;
+        private Label _enemiesValueLabel;
+        private Label _musicValueLabel;
+        private Button _resumeButton;
+        private Button _restartButton;
+
+        private bool _isPaused;
+        private float _previousTimeScale = 1f;
+
+        public bool IsPaused => _isPaused;
+
+        private void Awake()
+        {
+            _uiDocument = GetComponent<UIDocument>();
+        }
+
+        private void OnEnable()
+        {
+            BindElements();
+            SyncSlidersFromSettings();
+            HideImmediate();
+
+            if (pauseActionReference != null && pauseActionReference.action != null)
+            {
+                pauseActionReference.action.performed += OnPausePerformed;
+                pauseActionReference.action.Enable();
+            }
+            else
+            {
+                EnsureFallbackPauseAction();
+                _runtimeFallbackPause.performed += OnPausePerformed;
+                _runtimeFallbackPause.Enable();
+            }
+        }
+
+        private void OnDisable()
+        {
+            UnbindElements();
+
+            if (pauseActionReference != null && pauseActionReference.action != null)
+            {
+                pauseActionReference.action.performed -= OnPausePerformed;
+                pauseActionReference.action.Disable();
+            }
+
+            if (_runtimeFallbackPause != null)
+            {
+                _runtimeFallbackPause.performed -= OnPausePerformed;
+                _runtimeFallbackPause.Disable();
+            }
+
+            if (_isPaused)
+            {
+                _isPaused = false;
+                float restored = _previousTimeScale > 0f ? _previousTimeScale : 1f;
+                Time.timeScale = restored;
+                AudioListener.pause = restored <= 0f;
+                AudioVolumeSettings.Save();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            _runtimeFallbackPause?.Dispose();
+        }
+
+        private void OnPausePerformed(InputAction.CallbackContext _)
+        {
+            if (_isPaused)
+            {
+                Resume();
+            }
+            else
+            {
+                Pause();
+            }
+        }
+
+        public void Pause()
+        {
+            if (_isPaused)
+            {
+                return;
+            }
+
+            if (_overlay == null)
+            {
+                BindElements();
+            }
+
+            _previousTimeScale = Time.timeScale;
+            _isPaused = true;
+            Time.timeScale = 0f;
+            AudioListener.pause = true;
+
+            SyncSlidersFromSettings();
+            _overlay?.RemoveFromClassList("pause-overlay--hidden");
+            _resumeButton?.Focus();
+        }
+
+        public void Resume()
+        {
+            if (!_isPaused)
+            {
+                return;
+            }
+
+            _isPaused = false;
+            HideImmediate();
+            Time.timeScale = _previousTimeScale;
+            AudioListener.pause = _previousTimeScale <= 0f;
+            AudioVolumeSettings.Save();
+        }
+
+        private void OnRestartClicked()
+        {
+            _isPaused = false;
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
+            AudioVolumeSettings.Save();
+
+            Scene active = SceneManager.GetActiveScene();
+            if (active.buildIndex >= 0)
+            {
+                SceneManager.LoadScene(active.buildIndex);
+            }
+            else
+            {
+                SceneManager.LoadScene(active.name);
+            }
+        }
+
+        private void BindElements()
+        {
+            if (_uiDocument == null || _uiDocument.rootVisualElement == null)
+            {
+                return;
+            }
+
+            VisualElement root = _uiDocument.rootVisualElement;
+            _overlay = root.Q<VisualElement>("pause-overlay");
+
+            _masterSlider = root.Q<Slider>("slider-master");
+            _playerSlider = root.Q<Slider>("slider-player");
+            _enemiesSlider = root.Q<Slider>("slider-enemies");
+            _musicSlider = root.Q<Slider>("slider-music");
+
+            _masterValueLabel = root.Q<Label>("val-master");
+            _playerValueLabel = root.Q<Label>("val-player");
+            _enemiesValueLabel = root.Q<Label>("val-enemies");
+            _musicValueLabel = root.Q<Label>("val-music");
+
+            _resumeButton = root.Q<Button>("btn-resume");
+            _restartButton = root.Q<Button>("btn-restart");
+
+            _masterSlider?.RegisterValueChangedCallback(OnMasterChanged);
+            _playerSlider?.RegisterValueChangedCallback(OnPlayerChanged);
+            _enemiesSlider?.RegisterValueChangedCallback(OnEnemiesChanged);
+            _musicSlider?.RegisterValueChangedCallback(OnMusicChanged);
+
+            if (_resumeButton != null) _resumeButton.clicked += Resume;
+            if (_restartButton != null) _restartButton.clicked += OnRestartClicked;
+        }
+
+        private void UnbindElements()
+        {
+            _masterSlider?.UnregisterValueChangedCallback(OnMasterChanged);
+            _playerSlider?.UnregisterValueChangedCallback(OnPlayerChanged);
+            _enemiesSlider?.UnregisterValueChangedCallback(OnEnemiesChanged);
+            _musicSlider?.UnregisterValueChangedCallback(OnMusicChanged);
+
+            if (_resumeButton != null) _resumeButton.clicked -= Resume;
+            if (_restartButton != null) _restartButton.clicked -= OnRestartClicked;
+        }
+
+        private void SyncSlidersFromSettings()
+        {
+            SetSliderAndLabel(_masterSlider, _masterValueLabel, AudioVolumeSettings.Master);
+            SetSliderAndLabel(_playerSlider, _playerValueLabel, AudioVolumeSettings.Player);
+            SetSliderAndLabel(_enemiesSlider, _enemiesValueLabel, AudioVolumeSettings.Enemies);
+            SetSliderAndLabel(_musicSlider, _musicValueLabel, AudioVolumeSettings.Music);
+        }
+
+        private void OnMasterChanged(ChangeEvent<float> evt)
+        {
+            AudioVolumeSettings.Master = evt.newValue;
+            UpdatePercentLabel(_masterValueLabel, evt.newValue);
+        }
+
+        private void OnPlayerChanged(ChangeEvent<float> evt)
+        {
+            AudioVolumeSettings.Player = evt.newValue;
+            UpdatePercentLabel(_playerValueLabel, evt.newValue);
+        }
+
+        private void OnEnemiesChanged(ChangeEvent<float> evt)
+        {
+            AudioVolumeSettings.Enemies = evt.newValue;
+            UpdatePercentLabel(_enemiesValueLabel, evt.newValue);
+        }
+
+        private void OnMusicChanged(ChangeEvent<float> evt)
+        {
+            AudioVolumeSettings.Music = evt.newValue;
+            UpdatePercentLabel(_musicValueLabel, evt.newValue);
+        }
+
+        private static void SetSliderAndLabel(Slider slider, Label label, float value)
+        {
+            slider?.SetValueWithoutNotify(value);
+            UpdatePercentLabel(label, value);
+        }
+
+        private static void UpdatePercentLabel(Label label, float value)
+        {
+            if (label != null)
+            {
+                label.text = $"{Mathf.RoundToInt(Mathf.Clamp01(value) * 100f)}%";
+            }
+        }
+
+        private void HideImmediate()
+        {
+            _overlay?.AddToClassList("pause-overlay--hidden");
+        }
+
+        private void EnsureFallbackPauseAction()
+        {
+            if (_runtimeFallbackPause != null)
+            {
+                return;
+            }
+
+            _runtimeFallbackPause = new InputAction("Pause", InputActionType.Button);
+            _runtimeFallbackPause.AddBinding("<Keyboard>/escape");
+            _runtimeFallbackPause.AddBinding("<Gamepad>/start");
+        }
+    }
+}

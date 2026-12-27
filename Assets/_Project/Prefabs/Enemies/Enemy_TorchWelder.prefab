@@ -4950,6 +4950,10 @@ GameObject:
   - component: {fileID: 3366194862467179744}
   - component: {fileID: 5833722348586825426}
   - component: {fileID: 6199598591316588535}
+  - component: {fileID: 4888565244708990334}
+  - component: {fileID: 5307326948790817573}
+  - component: {fileID: 8052536226046661459}
+  - component: {fileID: 8411647793200253204}
   m_Layer: 0
   m_Name: Enemy_TorchWelder
   m_TagString: Untagged
@@ -5034,6 +5038,7 @@ MonoBehaviour:
   autoMatchFlameToRange: 1
   target: {fileID: 0}
   torchFlameParticles: {fileID: 666360773039683288}
+  torchLoopAudio: {fileID: 4888565244708990334}
 --- !u!136 &4598775625658795416
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -5097,6 +5102,144 @@ MonoBehaviour:
   m_EditorClassIdentifier: ScrapCircuit.Circuit::ScrapCircuit.Circuit.ModuleDropOnDeath
   moduleToDrop: {fileID: 11400000, guid: 0856703a938f4b24e8968499d9a9e770, type: 2}
   dropChance: 0.2
+--- !u!82 &4888565244708990334
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3571618715576032040}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 561792019a69fcf469ca6658377023a1, type: 3}
+  m_PlayOnAwake: 0
+  m_Volume: 0.35
+  m_Pitch: 1
+  Loop: 1
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 26
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.7
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!114 &5307326948790817573
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3571618715576032040}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb9c521193e050043b7909db10050607, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ScrapCircuit.Core::ScrapCircuit.Core.HitFlashFeedback
+  visualRoot: {fileID: 846586747858794858}
+  flashColor: {r: 1, g: 0.14, b: 0.14, a: 1}
+  flashDuration: 0.1
+--- !u!114 &8052536226046661459
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3571618715576032040}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08d6297cbdc089a46ab67ebb327a086b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ScrapCircuit.Core::ScrapCircuit.Core.DeathSmokeOnDeath
+--- !u!114 &8411647793200253204
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3571618715576032040}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61df109426a4ff43b2fed923f075427, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ScrapCircuit.Core::ScrapCircuit.Core.AudioChannelTag
+  channel: 1
+  baseVolume: 0.35
 --- !u!1 &3609209316804751404
 GameObject:
   m_ObjectHideFlags: 0
