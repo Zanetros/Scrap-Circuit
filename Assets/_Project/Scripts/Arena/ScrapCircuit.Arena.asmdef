@@ -1,0 +1,17 @@
+{
+    "name": "ScrapCircuit.Arena",
+    "rootNamespace": "ScrapCircuit.Arena",
+    "references": [
+        "ScrapCircuit.Core",
+        "ScrapCircuit.Enemies"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
