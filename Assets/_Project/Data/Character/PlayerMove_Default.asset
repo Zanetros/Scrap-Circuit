@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6c7dd504f50547145807eae37030afc2, type: 3}
   m_Name: PlayerMove_Default
   m_EditorClassIdentifier: ScrapCircuit.Character::ScrapCircuit.Character.PlayerMovementConfig
-  moveSpeed: 7.5
+  moveSpeed: 7.2
   acceleration: 45
   deceleration: 55
   turnSpeed: 18

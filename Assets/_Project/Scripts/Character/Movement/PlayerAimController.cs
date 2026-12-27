@@ -1,3 +1,4 @@
+using ScrapCircuit.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -8,7 +9,7 @@ namespace ScrapCircuit.Character
     /// or Gamepad right stick (camera-aligned), auto-switching based on last active device.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class PlayerAimController : MonoBehaviour
+    public sealed class PlayerAimController : MonoBehaviour, IAimProvider
     {
         [Header("References")]
         [SerializeField] private IsometricCameraRig cameraRig;

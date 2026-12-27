@@ -34,7 +34,7 @@ namespace ScrapCircuit.Circuit
             SetFlameActive(false);
         }
 
-        public override void TickWeapon(bool isTriggerHeld, Vector3 aimDirection, float deltaTime)
+        public override void TickWeapon(bool isTriggerHeld, Vector3 aimDirection, Vector3 aimWorldPoint, float deltaTime)
         {
             if (!isTriggerHeld)
             {

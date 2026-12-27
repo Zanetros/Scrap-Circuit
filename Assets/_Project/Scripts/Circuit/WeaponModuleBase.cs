@@ -20,7 +20,7 @@ namespace ScrapCircuit.Circuit
             HitMask = hitMask;
         }
 
-        public abstract void TickWeapon(bool isTriggerHeld, Vector3 aimDirection, float deltaTime);
+        public abstract void TickWeapon(bool isTriggerHeld, Vector3 aimDirection, Vector3 aimWorldPoint, float deltaTime);
 
         public virtual void OnDetached()
         {

@@ -8,31 +8,40 @@ using UnityEngine.AI;
 namespace ScrapCircuit.Arena
 {
     /// <summary>
-    /// Zero-GC pooled wave spawner supporting multiple enemy types.
-    /// Pre-warms a dedicated pool per enemy prefab and picks randomly among enemy types
-    /// for each spawn point on every wave.
+    /// Zero-GC pooled wave spawner with a configurable maximum wave count (default 10)
+    /// and progressively more enemies each wave, randomly picked across all configured enemy types.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class WaveSpawner : MonoBehaviour
     {
-        [Header("Wave Configuration")]
+        [Header("Wave Progression")]
+        [SerializeField, Min(1)] private int maxWaves = 10;
+        [SerializeField, Min(1)] private int startingEnemies = 4;
+        [SerializeField, Min(0)] private int enemiesPerWaveIncrease = 1;
+        [SerializeField, Min(0f)] private float delayBetweenWaves = 2f;
+
+        [Header("Enemies & Spawns")]
         [SerializeField] private GameObject[] enemyPrefabs;
         [SerializeField] private Transform[] spawnPoints;
-        [SerializeField, Min(0f)] private float delayBetweenWaves = 2f;
+        [SerializeField, Min(0f)] private float spawnJitterRadius = 2.0f;
         [SerializeField] private Transform playerTarget;
 
         private Stack<GameObject>[] _poolsByType;
-        private readonly Dictionary<int, int> _instanceToTypeIndex = new Dictionary<int, int>(32);
+        private readonly Dictionary<int, int> _instanceToTypeIndex = new Dictionary<int, int>(64);
 
         private int _currentWave;
         private int _aliveCount;
         private bool _waitingForNextWave;
+        private bool _allWavesCompleted;
         private float _nextWaveTimer;
 
-        public event Action<int> WaveStarted;
+        public event Action<int, int> WaveStarted;
+        public event Action AllWavesCleared;
 
         public int CurrentWave => _currentWave;
+        public int MaxWaves => maxWaves;
         public int AliveCount => _aliveCount;
+        public bool AllWavesCompleted => _allWavesCompleted;
 
         private void Awake()
         {
@@ -55,7 +64,7 @@ namespace ScrapCircuit.Arena
 
         private void Update()
         {
-            if (!_waitingForNextWave)
+            if (_allWavesCompleted || !_waitingForNextWave)
             {
                 return;
             }
@@ -68,6 +77,11 @@ namespace ScrapCircuit.Arena
             }
         }
 
+        public int GetEnemyCountForWave(int waveNumber)
+        {
+            return startingEnemies + Mathf.Max(0, waveNumber - 1) * enemiesPerWaveIncrease;
+        }
+
         private void PrewarmPools()
         {
             if (enemyPrefabs == null || enemyPrefabs.Length == 0 || spawnPoints == null || spawnPoints.Length == 0)
@@ -76,12 +90,12 @@ namespace ScrapCircuit.Arena
             }
 
             int typeCount = enemyPrefabs.Length;
-            int perTypeCount = spawnPoints.Length;
+            int maxWaveEnemies = GetEnemyCountForWave(maxWaves);
             _poolsByType = new Stack<GameObject>[typeCount];
 
             for (int typeIdx = 0; typeIdx < typeCount; typeIdx++)
             {
-                Stack<GameObject> stack = new Stack<GameObject>(perTypeCount);
+                Stack<GameObject> stack = new Stack<GameObject>(maxWaveEnemies);
                 _poolsByType[typeIdx] = stack;
 
                 GameObject prefab = enemyPrefabs[typeIdx];
@@ -90,7 +104,7 @@ namespace ScrapCircuit.Arena
                     continue;
                 }
 
-                for (int i = 0; i < perTypeCount; i++)
+                for (int i = 0; i < maxWaveEnemies; i++)
                 {
                     GameObject instance = Instantiate(prefab, transform);
                     instance.name = $"{prefab.name}_Pooled_{i + 1}";
@@ -111,17 +125,23 @@ namespace ScrapCircuit.Arena
 
         private void SpawnNextWave()
         {
+            if (_allWavesCompleted || _currentWave >= maxWaves)
+            {
+                return;
+            }
+
             if (spawnPoints == null || spawnPoints.Length == 0 || _poolsByType == null || _poolsByType.Length == 0)
             {
                 return;
             }
 
             _currentWave++;
+            int enemiesToSpawn = GetEnemyCountForWave(_currentWave);
             _aliveCount = 0;
 
-            for (int i = 0; i < spawnPoints.Length; i++)
+            for (int i = 0; i < enemiesToSpawn; i++)
             {
-                Transform spawnPoint = spawnPoints[i];
+                Transform spawnPoint = spawnPoints[i % spawnPoints.Length];
                 if (spawnPoint == null)
                 {
                     continue;
@@ -133,13 +153,19 @@ namespace ScrapCircuit.Arena
                     break;
                 }
 
-                Vector3 spawnPos = spawnPoint.position;
-                if (NavMesh.SamplePosition(spawnPos, out NavMeshHit navHit, 2.5f, NavMesh.AllAreas))
+                Vector3 desiredPos = spawnPoint.position;
+                if (i >= spawnPoints.Length && spawnJitterRadius > 0.05f)
                 {
-                    spawnPos = navHit.position;
+                    Vector2 jitter = UnityEngine.Random.insideUnitCircle * spawnJitterRadius;
+                    desiredPos += new Vector3(jitter.x, 0f, jitter.y);
                 }
 
-                enemy.transform.SetPositionAndRotation(spawnPos, spawnPoint.rotation);
+                if (NavMesh.SamplePosition(desiredPos, out NavMeshHit navHit, 3.0f, NavMesh.AllAreas))
+                {
+                    desiredPos = navHit.position;
+                }
+
+                enemy.transform.SetPositionAndRotation(desiredPos, spawnPoint.rotation);
 
                 PooledDespawnOnDeath despawn = enemy.GetComponent<PooledDespawnOnDeath>();
                 if (despawn != null)
@@ -153,13 +179,13 @@ namespace ScrapCircuit.Arena
                 NavMeshAgent agent = enemy.GetComponent<NavMeshAgent>();
                 if (agent != null && agent.enabled)
                 {
-                    agent.Warp(spawnPos);
+                    agent.Warp(desiredPos);
                 }
 
                 _aliveCount++;
             }
 
-            WaveStarted?.Invoke(_currentWave);
+            WaveStarted?.Invoke(_currentWave, maxWaves);
         }
 
         private GameObject PopRandomAvailableEnemy()
@@ -219,10 +245,19 @@ namespace ScrapCircuit.Arena
             }
 
             _aliveCount = Mathf.Max(0, _aliveCount - 1);
-            if (_aliveCount == 0 && !_waitingForNextWave)
+            if (_aliveCount == 0)
             {
-                _waitingForNextWave = true;
-                _nextWaveTimer = delayBetweenWaves;
+                if (_currentWave >= maxWaves)
+                {
+                    _allWavesCompleted = true;
+                    _waitingForNextWave = false;
+                    AllWavesCleared?.Invoke();
+                }
+                else if (!_waitingForNextWave)
+                {
+                    _waitingForNextWave = true;
+                    _nextWaveTimer = delayBetweenWaves;
+                }
             }
         }
     }

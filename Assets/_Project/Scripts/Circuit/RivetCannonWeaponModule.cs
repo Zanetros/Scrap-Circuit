@@ -34,7 +34,7 @@ namespace ScrapCircuit.Circuit
             InitializePool();
         }
 
-        public override void TickWeapon(bool isTriggerHeld, Vector3 aimDirection, float deltaTime)
+        public override void TickWeapon(bool isTriggerHeld, Vector3 aimDirection, Vector3 aimWorldPoint, float deltaTime)
         {
             if (_cooldownTimer > 0f)
             {
@@ -49,11 +49,28 @@ namespace ScrapCircuit.Circuit
             _cooldownTimer = 1f / Mathf.Max(0.1f, fireRate);
 
             Vector3 spawnPos = muzzlePoint != null ? muzzlePoint.position : transform.position;
-            Vector3 shotDir = muzzlePoint != null ? muzzlePoint.forward : aimDirection;
+            Vector3 flatAimDir = aimDirection;
+            flatAimDir.y = 0f;
+            if (flatAimDir.sqrMagnitude < 0.001f)
+            {
+                flatAimDir = transform.forward;
+                flatAimDir.y = 0f;
+            }
+            flatAimDir.Normalize();
+
+            // Converge trajectory directly toward the mouse/aim world point.
+            // If cursor is very close to the player body, project forward so twin guns don't cross inward.
+            Vector3 ownerPos = OwnerRoot != null ? OwnerRoot.position : transform.position;
+            Vector3 toAimFromOwner = new Vector3(aimWorldPoint.x - ownerPos.x, 0f, aimWorldPoint.z - ownerPos.z);
+            Vector3 targetPoint = toAimFromOwner.sqrMagnitude >= 2.25f
+                ? new Vector3(aimWorldPoint.x, spawnPos.y, aimWorldPoint.z)
+                : new Vector3(ownerPos.x, spawnPos.y, ownerPos.z) + flatAimDir * 6f;
+
+            Vector3 shotDir = targetPoint - spawnPos;
             shotDir.y = 0f;
             if (shotDir.sqrMagnitude < 0.001f)
             {
-                shotDir = transform.forward;
+                shotDir = flatAimDir;
             }
             shotDir.Normalize();
 

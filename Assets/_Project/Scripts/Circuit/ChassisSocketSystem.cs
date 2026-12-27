@@ -22,6 +22,7 @@ namespace ScrapCircuit.Circuit
         [SerializeField] private LayerMask weaponHitMask = ~0;
 
         private WeaponModuleBase[] _equippedModules;
+        private IAimProvider _aimProvider;
         private InputAction _runtimeFallbackFire;
         private float _totalAttachedMass;
 
@@ -50,6 +51,7 @@ namespace ScrapCircuit.Circuit
         {
             int count = weaponSocketTransforms != null ? weaponSocketTransforms.Length : 0;
             _equippedModules = new WeaponModuleBase[count];
+            _aimProvider = GetComponent<IAimProvider>();
 
             if (aimReference == null)
             {
@@ -97,7 +99,12 @@ namespace ScrapCircuit.Circuit
             }
 
             bool isTriggerHeld = IsFirePressed();
-            Vector3 aimDir = aimReference != null ? aimReference.forward : transform.forward;
+            Vector3 aimDir = (_aimProvider != null && _aimProvider.HasValidAim)
+                ? _aimProvider.AimDirection
+                : (aimReference != null ? aimReference.forward : transform.forward);
+            Vector3 aimWorldPoint = (_aimProvider != null && _aimProvider.HasValidAim)
+                ? _aimProvider.AimWorldPoint
+                : transform.position + aimDir * 8f;
             float dt = Time.deltaTime;
 
             for (int i = 0; i < _equippedModules.Length; i++)
@@ -105,7 +112,7 @@ namespace ScrapCircuit.Circuit
                 WeaponModuleBase module = _equippedModules[i];
                 if (module != null)
                 {
-                    module.TickWeapon(isTriggerHeld, aimDir, dt);
+                    module.TickWeapon(isTriggerHeld, aimDir, aimWorldPoint, dt);
                 }
             }
         }

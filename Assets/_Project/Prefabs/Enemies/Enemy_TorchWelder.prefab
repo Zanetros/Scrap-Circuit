@@ -259,8 +259,8 @@ ParticleSystem:
     startSpeed:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 17.851076
-      minScalar: 14.025845
+      scalar: 20.608
+      minScalar: 16.192
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -4984,7 +4984,7 @@ NavMeshAgent:
   m_Enabled: 1
   m_AgentTypeID: 0
   m_Radius: 0.55
-  m_Speed: 5.4
+  m_Speed: 5.6
   m_Acceleration: 18
   avoidancePriority: 50
   m_AngularSpeed: 360
@@ -5010,20 +5010,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: ScrapCircuit.Enemies::ScrapCircuit.Enemies.TorchEnemyController
   config: {fileID: 11400000, guid: cc3f35b65cee8b646a9b711b009ec3db, type: 2}
   overrideInInspector: 1
-  moveSpeed: 5.4
+  moveSpeed: 5.6
   acceleration: 18
   angularSpeed: 360
   stoppingDistance: 2.2
   repathInterval: 0.15
-  attackRange: 4.2
-  attackExitRange: 5.2
+  attackRange: 4.8
+  attackExitRange: 5.8
   aimAngleTolerance: 48
   aimTurnSpeed: 14
   windupDuration: 0.12
   burstDuration: 1.45
   cooldownDuration: 0.45
   firingMoveSpeedMultiplier: 0.8
-  damagePerSecond: 28
+  damagePerSecond: 33
   damageTickInterval: 0.2
   flameConeHalfAngle: 15
   particleHitRadius: 0.55
