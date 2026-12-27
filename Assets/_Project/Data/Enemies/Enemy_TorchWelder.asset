@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88b0ce12b24132b428c2c6235f3f27cd, type: 3}
+  m_Name: Enemy_TorchWelder
+  m_EditorClassIdentifier: ScrapCircuit.Enemies::ScrapCircuit.Enemies.TorchEnemyConfig
+  moveSpeed: 4.6
+  acceleration: 14
+  angularSpeed: 360
+  repathInterval: 0.15
+  stoppingDistance: 2.4
+  attackRange: 3
+  attackExitRange: 3.8
+  aimAngleTolerance: 35
+  aimTurnSpeed: 10
+  windupDuration: 0.35
+  burstDuration: 1.25
+  cooldownDuration: 0.85
