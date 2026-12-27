@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 49d415e85eb88cf46b28a30942eb91ff, type: 3}
+  m_Name: CamProfile_IsometricDefault
+  m_EditorClassIdentifier: ScrapCircuit.Character::ScrapCircuit.Character.IsometricCameraProfile
+  useOrthographic: 0
+  fieldOfView: 35
+  orthographicSize: 8.5
+  nearClipPlane: 0.1
+  farClipPlane: 200
+  pitchAngle: 45
+  yawAngle: 45
+  cameraDistance: 20
+  targetOffset: {x: 0, y: 0.5, z: 0}
+  followDamping: {x: 0.35, y: 0.35, z: 0.35}
+  lookaheadEnabled: 1
+  lookaheadTime: 0.15
+  lookaheadSmoothing: 6
