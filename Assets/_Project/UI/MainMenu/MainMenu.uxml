@@ -1,0 +1,14 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/_Project/UI/MainMenu/MainMenu.uss" />
+    <ui:VisualElement name="menu-root" class="menu-root">
+        <ui:VisualElement class="menu-panel">
+            <ui:Label text="SCRAP CIRCUIT" class="menu-title" />
+            <ui:VisualElement class="menu-divider" />
+
+            <ui:VisualElement class="menu-buttons">
+                <ui:Button name="btn-play" text="PLAY" class="menu-btn menu-btn--primary" />
+                <ui:Button name="btn-quit" text="QUIT" class="menu-btn menu-btn--secondary" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

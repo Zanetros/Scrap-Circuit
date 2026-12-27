@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Module_RivetCannon
   m_EditorClassIdentifier: ScrapCircuit.Circuit::ScrapCircuit.Circuit.ModuleDefinition
   moduleId: rivet_cannon
-  displayName: "Canh\xE3o de Rebite"
+  displayName: Rivet Cannon
   icon: {fileID: 1815851007298902703, guid: 86a02006f09278e43aafab8208cc5c0d, type: 3}
   displayDamage: 30
   damageUnitLabel: 

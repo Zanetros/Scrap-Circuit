@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Module_Torch
   m_EditorClassIdentifier: ScrapCircuit.Circuit::ScrapCircuit.Circuit.ModuleDefinition
   moduleId: torch_welder
-  displayName: "Ma\xE7arico de Corte"
+  displayName: Cutting Torch
   icon: {fileID: 190574183167641529, guid: 6de04f21e9cbcab43a2011129b5bd18d, type: 3}
   displayDamage: 25
   damageUnitLabel: /s

@@ -4,6 +4,7 @@
     "references": [
         "ScrapCircuit.Core",
         "ScrapCircuit.Circuit",
+        "ScrapCircuit.Arena",
         "Unity.InputSystem"
     ],
     "includePlatforms": [],

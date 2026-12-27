@@ -17,6 +17,9 @@ namespace ScrapCircuit.UI
         [Header("Input")]
         [SerializeField] private InputActionReference pauseActionReference;
 
+        [Header("Navigation")]
+        [SerializeField] private string mainMenuSceneName = "MainMenu";
+
         private UIDocument _uiDocument;
         private InputAction _runtimeFallbackPause;
 
@@ -31,6 +34,7 @@ namespace ScrapCircuit.UI
         private Label _musicValueLabel;
         private Button _resumeButton;
         private Button _restartButton;
+        private Button _mainMenuButton;
 
         private bool _isPaused;
         private float _previousTimeScale = 1f;
@@ -158,6 +162,15 @@ namespace ScrapCircuit.UI
             }
         }
 
+        private void OnMainMenuClicked()
+        {
+            _isPaused = false;
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
+            AudioVolumeSettings.Save();
+            SceneManager.LoadScene(mainMenuSceneName);
+        }
+
         private void BindElements()
         {
             if (_uiDocument == null || _uiDocument.rootVisualElement == null)
@@ -180,6 +193,7 @@ namespace ScrapCircuit.UI
 
             _resumeButton = root.Q<Button>("btn-resume");
             _restartButton = root.Q<Button>("btn-restart");
+            _mainMenuButton = root.Q<Button>("btn-main-menu");
 
             _masterSlider?.RegisterValueChangedCallback(OnMasterChanged);
             _playerSlider?.RegisterValueChangedCallback(OnPlayerChanged);
@@ -188,6 +202,7 @@ namespace ScrapCircuit.UI
 
             if (_resumeButton != null) _resumeButton.clicked += Resume;
             if (_restartButton != null) _restartButton.clicked += OnRestartClicked;
+            if (_mainMenuButton != null) _mainMenuButton.clicked += OnMainMenuClicked;
         }
 
         private void UnbindElements()
@@ -199,6 +214,7 @@ namespace ScrapCircuit.UI
 
             if (_resumeButton != null) _resumeButton.clicked -= Resume;
             if (_restartButton != null) _restartButton.clicked -= OnRestartClicked;
+            if (_mainMenuButton != null) _mainMenuButton.clicked -= OnMainMenuClicked;
         }
 
         private void SyncSlidersFromSettings()

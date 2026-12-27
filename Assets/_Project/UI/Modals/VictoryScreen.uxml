@@ -1,0 +1,16 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/_Project/UI/Modals/VictoryScreen.uss" />
+    <ui:VisualElement name="victory-overlay" class="victory-overlay victory-overlay--hidden">
+        <ui:VisualElement name="victory-card" class="victory-card">
+            <ui:Label text="VICTORY" class="victory-kicker" />
+            <ui:Label text="SECTOR CLEARED!" class="victory-title" />
+            <ui:VisualElement class="victory-divider" />
+            <ui:Label name="victory-subtitle" text="All 10 waves defeated." class="victory-subtitle" />
+
+            <ui:VisualElement class="victory-actions">
+                <ui:Button name="btn-play-again" text="Play Again" class="victory-btn victory-btn--primary" />
+                <ui:Button name="btn-victory-menu" text="Main Menu" class="victory-btn victory-btn--secondary" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

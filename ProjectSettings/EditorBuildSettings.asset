@@ -6,8 +6,8 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
+    path: Assets/_Project/Scenes/MainMenu.unity
+    guid: c839fd6789fa9ff47839276167721314
   - enabled: 1
     path: Assets/_Project/Scenes/Gym_Greybox.unity
     guid: 6295ec08cb664b044a30df3d0e737487

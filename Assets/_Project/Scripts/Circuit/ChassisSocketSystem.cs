@@ -146,8 +146,8 @@ namespace ScrapCircuit.Circuit
                 weaponSocketTransforms[socketIndex] != null)
             {
                 string raw = weaponSocketTransforms[socketIndex].name;
-                if (raw.Contains("Left")) return "Socket Esquerdo";
-                if (raw.Contains("Right")) return "Socket Direito";
+                if (raw.Contains("Left")) return "Left Socket";
+                if (raw.Contains("Right")) return "Right Socket";
                 return raw;
             }
 

@@ -16,7 +16,7 @@ namespace ScrapCircuit.Circuit
     {
         [Header("Identity & UI")]
         public string moduleId = "torch_welder";
-        public string displayName = "Maçarico de Corte";
+        public string displayName = "Cutting Torch";
         public Sprite icon;
 
         [Header("Display Stats")]
@@ -38,13 +38,13 @@ namespace ScrapCircuit.Circuit
             switch (rangeCategory)
             {
                 case ModuleRangeCategory.Short:
-                    return "Curto";
+                    return "Short";
                 case ModuleRangeCategory.Medium:
-                    return "Médio";
+                    return "Medium";
                 case ModuleRangeCategory.Long:
-                    return "Longo";
+                    return "Long";
                 default:
-                    return "Curto";
+                    return "Short";
             }
         }
     }

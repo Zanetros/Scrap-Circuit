@@ -1,0 +1,92 @@
+.victory-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(8, 12, 18, 0.8);
+    align-items: center;
+    justify-content: center;
+}
+
+.victory-overlay--hidden {
+    display: none;
+}
+
+.victory-card {
+    width: 480px;
+    padding: 36px 40px;
+    background-color: rgb(16, 22, 32);
+    border-width: 2px;
+    border-color: rgb(250, 204, 21);
+    border-radius: 8px;
+    align-items: center;
+}
+
+.victory-kicker {
+    color: rgb(250, 204, 21);
+    font-size: 14px;
+    -unity-font-style: bold;
+    letter-spacing: 4px;
+    margin-bottom: 8px;
+}
+
+.victory-title {
+    color: rgb(248, 250, 252);
+    font-size: 38px;
+    -unity-font-style: bold;
+    letter-spacing: 3px;
+    -unity-text-align: middle-center;
+    margin-bottom: 14px;
+}
+
+.victory-divider {
+    width: 220px;
+    height: 3px;
+    background-color: rgb(250, 204, 21);
+    margin-bottom: 16px;
+}
+
+.victory-subtitle {
+    color: rgb(203, 213, 225);
+    font-size: 16px;
+    -unity-text-align: middle-center;
+    margin-bottom: 28px;
+}
+
+.victory-actions {
+    width: 100%;
+    align-items: stretch;
+}
+
+.victory-btn {
+    height: 48px;
+    border-radius: 5px;
+    border-width: 2px;
+    font-size: 16px;
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+    color: rgb(248, 250, 252);
+    margin-bottom: 12px;
+}
+
+.victory-btn--primary {
+    background-color: rgb(14, 165, 233);
+    border-color: rgb(125, 211, 252);
+}
+
+.victory-btn--primary:hover,
+.victory-btn--primary:focus {
+    background-color: rgb(56, 189, 248);
+}
+
+.victory-btn--secondary {
+    background-color: rgb(51, 65, 85);
+    border-color: rgb(100, 116, 139);
+    margin-bottom: 0;
+}
+
+.victory-btn--secondary:hover,
+.victory-btn--secondary:focus {
+    background-color: rgb(71, 85, 105);
+}

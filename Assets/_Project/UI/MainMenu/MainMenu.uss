@@ -1,0 +1,72 @@
+.menu-root {
+    width: 100%;
+    height: 100%;
+    background-color: rgb(11, 15, 22);
+    align-items: center;
+    justify-content: center;
+}
+
+.menu-panel {
+    width: 780px;
+    padding: 64px 72px;
+    background-color: rgb(17, 24, 36);
+    border-width: 3px;
+    border-color: rgb(56, 189, 248);
+    border-radius: 10px;
+    align-items: center;
+}
+
+.menu-title {
+    color: rgb(248, 250, 252);
+    font-size: 78px;
+    -unity-font-style: bold;
+    letter-spacing: 8px;
+    -unity-text-align: middle-center;
+    margin-bottom: 22px;
+}
+
+.menu-divider {
+    width: 380px;
+    height: 4px;
+    background-color: rgb(56, 189, 248);
+    margin-bottom: 48px;
+}
+
+.menu-buttons {
+    width: 100%;
+    align-items: stretch;
+}
+
+.menu-btn {
+    height: 76px;
+    border-radius: 8px;
+    border-width: 2px;
+    font-size: 26px;
+    -unity-font-style: bold;
+    letter-spacing: 4px;
+    color: rgb(248, 250, 252);
+    margin-bottom: 20px;
+}
+
+.menu-btn--primary {
+    background-color: rgb(14, 165, 233);
+    border-color: rgb(125, 211, 252);
+}
+
+.menu-btn--primary:hover,
+.menu-btn--primary:focus {
+    background-color: rgb(56, 189, 248);
+}
+
+.menu-btn--secondary {
+    background-color: rgb(30, 41, 59);
+    border-color: rgb(100, 116, 139);
+    height: 64px;
+    font-size: 22px;
+    margin-bottom: 0;
+}
+
+.menu-btn--secondary:hover,
+.menu-btn--secondary:focus {
+    background-color: rgb(51, 65, 85);
+}

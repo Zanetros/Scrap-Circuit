@@ -2,37 +2,37 @@
     <ui:Style src="project://database/Assets/_Project/UI/Modals/ModulePickupModal.uss" />
     <ui:VisualElement name="modal-overlay" class="modal-overlay modal-overlay--hidden">
         <ui:VisualElement name="modal-card" class="modal-card">
-            <ui:Label name="modal-kicker" text="MÓDULO DETECTADO" class="modal-kicker" />
+            <ui:Label name="modal-kicker" text="MODULE FOUND" class="modal-kicker" />
 
             <ui:VisualElement class="icon-frame">
                 <ui:VisualElement name="module-icon" class="module-icon" />
             </ui:VisualElement>
 
-            <ui:Label name="module-name" text="Maçarico de Corte" class="module-name" />
+            <ui:Label name="module-name" text="Cutting Torch" class="module-name" />
 
             <ui:VisualElement class="stats-row">
                 <ui:VisualElement class="stat-box">
-                    <ui:Label text="DANO" class="stat-label" />
+                    <ui:Label text="DAMAGE" class="stat-label" />
                     <ui:Label name="stat-damage" text="25/s" class="stat-value" />
                 </ui:VisualElement>
                 <ui:VisualElement class="stat-box">
-                    <ui:Label text="ALCANCE" class="stat-label" />
-                    <ui:Label name="stat-range" text="Curto" class="stat-value stat-value--range" />
+                    <ui:Label text="RANGE" class="stat-label" />
+                    <ui:Label name="stat-range" text="Short" class="stat-value stat-value--range" />
                 </ui:VisualElement>
             </ui:VisualElement>
 
             <ui:VisualElement name="confirm-section" class="action-section">
-                <ui:Label text="Deseja acoplar este módulo?" class="section-prompt" />
+                <ui:Label text="Equip this module?" class="section-prompt" />
                 <ui:VisualElement class="confirm-buttons">
-                    <ui:Button name="btn-yes" text="Sim" class="btn btn--primary" />
-                    <ui:Button name="btn-no" text="Não" class="btn btn--secondary" />
+                    <ui:Button name="btn-yes" text="Yes" class="btn btn--primary" />
+                    <ui:Button name="btn-no" text="No" class="btn btn--secondary" />
                 </ui:VisualElement>
             </ui:VisualElement>
 
             <ui:VisualElement name="socket-section" class="action-section action-section--hidden">
-                <ui:Label text="Escolha o socket para acoplar:" class="section-prompt" />
+                <ui:Label text="Choose a socket:" class="section-prompt" />
                 <ui:VisualElement name="socket-buttons-container" class="socket-buttons-container" />
-                <ui:Button name="btn-back" text="Voltar" class="btn btn--ghost" />
+                <ui:Button name="btn-back" text="Back" class="btn btn--ghost" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
