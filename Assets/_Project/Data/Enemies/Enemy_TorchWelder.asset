@@ -24,3 +24,6 @@ MonoBehaviour:
   windupDuration: 0.35
   burstDuration: 1.25
   cooldownDuration: 0.85
+  damagePerSecond: 20
+  damageTickInterval: 0.2
+  flameConeHalfAngle: 32

@@ -1,0 +1,14 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/_Project/UI/HUD/PlayerHealthHUD.uss" />
+    <ui:VisualElement name="hud-root" class="hud-root" picking-mode="Ignore">
+        <ui:VisualElement name="health-panel" class="health-panel" picking-mode="Ignore">
+            <ui:VisualElement class="health-header" picking-mode="Ignore">
+                <ui:Label name="health-title" text="CORE HP" class="health-title" />
+                <ui:Label name="health-value" text="100 / 100" class="health-value" />
+            </ui:VisualElement>
+            <ui:VisualElement name="health-bar-track" class="health-bar-track" picking-mode="Ignore">
+                <ui:VisualElement name="health-bar-fill" class="health-bar-fill" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

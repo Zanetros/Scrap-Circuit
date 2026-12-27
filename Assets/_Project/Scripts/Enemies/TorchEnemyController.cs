@@ -1,3 +1,4 @@
+using ScrapCircuit.Core;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -36,6 +37,13 @@ namespace ScrapCircuit.Enemies
         [SerializeField, Min(0.1f)] private float burstDuration = 1.25f;
         [SerializeField, Min(0.1f)] private float cooldownDuration = 0.85f;
 
+        [Header("Torch Damage")]
+        [SerializeField, Min(0f)] private float damagePerSecond = 20f;
+        [SerializeField, Min(0.05f)] private float damageTickInterval = 0.2f;
+        [SerializeField, Range(5f, 90f)] private float flameConeHalfAngle = 32f;
+        [SerializeField] private LayerMask lineOfSightMask = ~0;
+        [SerializeField, Min(0.1f)] private float lineOfSightHeight = 0.95f;
+
         [Header("Torch Flame Visual")]
         [Tooltip("Automatically scales particle start speed so the flame length matches Attack Range.")]
         [SerializeField] private bool autoMatchFlameToRange = true;
@@ -45,9 +53,11 @@ namespace ScrapCircuit.Enemies
         [SerializeField] private ParticleSystem torchFlameParticles;
 
         private NavMeshAgent _agent;
+        private IDamageable _targetDamageable;
         private State _state = State.Chasing;
         private float _repathTimer;
         private float _stateTimer;
+        private float _damageTickTimer;
 
         public bool IsFiring => _state == State.Firing;
 
@@ -63,6 +73,9 @@ namespace ScrapCircuit.Enemies
         private float WindupDuration => UseConfig ? config.windupDuration : windupDuration;
         private float BurstDuration => UseConfig ? config.burstDuration : burstDuration;
         private float CooldownDuration => UseConfig ? config.cooldownDuration : cooldownDuration;
+        private float DamagePerSecond => UseConfig ? config.damagePerSecond : damagePerSecond;
+        private float DamageTickInterval => Mathf.Max(0.05f, UseConfig ? config.damageTickInterval : damageTickInterval);
+        private float FlameConeHalfAngle => UseConfig ? config.flameConeHalfAngle : flameConeHalfAngle;
 
         private bool UseConfig => !overrideInInspector && config != null;
 
@@ -80,6 +93,7 @@ namespace ScrapCircuit.Enemies
                 }
             }
 
+            CacheTargetDamageable();
             SetFlameActive(false);
         }
 
@@ -154,14 +168,17 @@ namespace ScrapCircuit.Enemies
         public void SetTarget(Transform newTarget)
         {
             target = newTarget;
+            CacheTargetDamageable();
         }
 
         private void UpdateChasing(float dt, Vector3 toTarget, float distance)
         {
+            bool hasLos = HasLineOfSightToTarget();
+            _agent.stoppingDistance = hasLos ? StoppingDistance : 0.25f;
             _agent.isStopped = false;
             UpdateDestination(dt);
 
-            if (distance <= AttackRange)
+            if (hasLos && distance <= AttackRange)
             {
                 FaceDirection(toTarget, dt);
 
@@ -181,7 +198,7 @@ namespace ScrapCircuit.Enemies
             _agent.isStopped = true;
             FaceDirection(toTarget, dt);
 
-            if (distance > AttackExitRange)
+            if (distance > AttackExitRange || !HasLineOfSightToTarget())
             {
                 EnterChasing();
                 return;
@@ -199,8 +216,22 @@ namespace ScrapCircuit.Enemies
             _agent.isStopped = true;
             FaceDirection(toTarget, dt);
 
+            bool hasLos = HasLineOfSightToTarget();
+            if (!hasLos || distance > AttackExitRange)
+            {
+                EnterChasing();
+                return;
+            }
+
+            _damageTickTimer -= dt;
+            if (_damageTickTimer <= 0f)
+            {
+                _damageTickTimer = DamageTickInterval;
+                TryApplyTorchDamage(toTarget, distance);
+            }
+
             _stateTimer -= dt;
-            if (_stateTimer <= 0f || distance > AttackExitRange)
+            if (_stateTimer <= 0f)
             {
                 EnterCooldown();
             }
@@ -237,8 +268,92 @@ namespace ScrapCircuit.Enemies
         {
             _state = State.Firing;
             _stateTimer = BurstDuration;
+            _damageTickTimer = 0f;
             _agent.isStopped = true;
             SetFlameActive(true);
+        }
+
+        private void TryApplyTorchDamage(Vector3 toTarget, float distance)
+        {
+            if (DamagePerSecond <= 0f || distance > AttackRange || !HasLineOfSightToTarget())
+            {
+                return;
+            }
+
+            if (_targetDamageable == null)
+            {
+                CacheTargetDamageable();
+                if (_targetDamageable == null)
+                {
+                    return;
+                }
+            }
+
+            if (_targetDamageable.IsDead)
+            {
+                return;
+            }
+
+            float angle = toTarget.sqrMagnitude > 0.001f
+                ? Vector3.Angle(transform.forward, toTarget.normalized)
+                : 0f;
+
+            if (angle <= FlameConeHalfAngle)
+            {
+                _targetDamageable.TakeDamage(DamagePerSecond * DamageTickInterval);
+            }
+        }
+
+        private bool HasLineOfSightToTarget()
+        {
+            if (target == null)
+            {
+                return false;
+            }
+
+            Vector3 origin = transform.position + Vector3.up * lineOfSightHeight;
+            Vector3 destination = target.position + Vector3.up * lineOfSightHeight;
+            Vector3 delta = destination - origin;
+            float dist = delta.magnitude;
+            if (dist <= 0.05f)
+            {
+                return true;
+            }
+
+            Vector3 dir = delta / dist;
+            RaycastHit[] hits = Physics.RaycastAll(origin, dir, dist, lineOfSightMask, QueryTriggerInteraction.Ignore);
+            float nearestObstacleDist = float.MaxValue;
+            float targetHitDist = dist;
+
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Transform hitTransform = hits[i].transform;
+                if (hitTransform == transform || hitTransform.IsChildOf(transform))
+                {
+                    continue;
+                }
+
+                if (hitTransform == target || hitTransform.IsChildOf(target))
+                {
+                    if (hits[i].distance < targetHitDist)
+                    {
+                        targetHitDist = hits[i].distance;
+                    }
+                    continue;
+                }
+
+                if (hits[i].distance < nearestObstacleDist)
+                {
+                    nearestObstacleDist = hits[i].distance;
+                }
+            }
+
+            return nearestObstacleDist > targetHitDist;
+        }
+
+        private void CacheTargetDamageable()
+        {
+            _targetDamageable = target != null ? target.GetComponent<IDamageable>() : null;
         }
 
         private void EnterCooldown()
@@ -309,7 +424,10 @@ namespace ScrapCircuit.Enemies
                 _agent.speed = MoveSpeed;
                 _agent.acceleration = Acceleration;
                 _agent.angularSpeed = AngularSpeed;
-                _agent.stoppingDistance = StoppingDistance;
+                if (_state != State.Chasing)
+                {
+                    _agent.stoppingDistance = StoppingDistance;
+                }
                 _agent.autoBraking = true;
                 _agent.autoRepath = true;
                 _agent.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;

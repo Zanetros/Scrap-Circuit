@@ -44,5 +44,15 @@ namespace ScrapCircuit.Enemies
 
         [Min(0.1f)]
         public float cooldownDuration = 0.85f;
+
+        [Header("Torch Damage")]
+        [Min(0f)]
+        public float damagePerSecond = 20f;
+
+        [Min(0.05f)]
+        public float damageTickInterval = 0.2f;
+
+        [Range(5f, 90f)]
+        public float flameConeHalfAngle = 32f;
     }
 }
