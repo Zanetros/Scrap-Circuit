@@ -27,6 +27,7 @@ namespace ScrapCircuit.Arena
         [SerializeField] private Transform playerTarget;
 
         private Stack<GameObject>[] _poolsByType;
+        private int[] _shuffledSpawnIndices;
         private readonly Dictionary<int, int> _instanceToTypeIndex = new Dictionary<int, int>(64);
 
         private int _currentWave;
@@ -55,6 +56,7 @@ namespace ScrapCircuit.Arena
             }
 
             PrewarmPools();
+            InitializeSpawnOrderBuffer();
         }
 
         private void Start()
@@ -139,9 +141,15 @@ namespace ScrapCircuit.Arena
             int enemiesToSpawn = GetEnemyCountForWave(_currentWave);
             _aliveCount = 0;
 
+            ShuffleSpawnIndices();
+
             for (int i = 0; i < enemiesToSpawn; i++)
             {
-                Transform spawnPoint = spawnPoints[i % spawnPoints.Length];
+                int spawnIdx = _shuffledSpawnIndices != null && _shuffledSpawnIndices.Length == spawnPoints.Length
+                    ? _shuffledSpawnIndices[i % _shuffledSpawnIndices.Length]
+                    : i % spawnPoints.Length;
+
+                Transform spawnPoint = spawnPoints[spawnIdx];
                 if (spawnPoint == null)
                 {
                     continue;
@@ -186,6 +194,42 @@ namespace ScrapCircuit.Arena
             }
 
             WaveStarted?.Invoke(_currentWave, maxWaves);
+        }
+
+        private void InitializeSpawnOrderBuffer()
+        {
+            if (spawnPoints == null || spawnPoints.Length == 0)
+            {
+                return;
+            }
+
+            _shuffledSpawnIndices = new int[spawnPoints.Length];
+            for (int i = 0; i < _shuffledSpawnIndices.Length; i++)
+            {
+                _shuffledSpawnIndices[i] = i;
+            }
+        }
+
+        private void ShuffleSpawnIndices()
+        {
+            if (_shuffledSpawnIndices == null || _shuffledSpawnIndices.Length != spawnPoints.Length)
+            {
+                InitializeSpawnOrderBuffer();
+            }
+
+            if (_shuffledSpawnIndices == null)
+            {
+                return;
+            }
+
+            // In-place Fisher-Yates shuffle (zero GC) so every wave picks different spawn locations.
+            for (int i = _shuffledSpawnIndices.Length - 1; i > 0; i--)
+            {
+                int j = UnityEngine.Random.Range(0, i + 1);
+                int temp = _shuffledSpawnIndices[i];
+                _shuffledSpawnIndices[i] = _shuffledSpawnIndices[j];
+                _shuffledSpawnIndices[j] = temp;
+            }
         }
 
         private GameObject PopRandomAvailableEnemy()

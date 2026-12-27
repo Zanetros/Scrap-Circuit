@@ -23,7 +23,7 @@ namespace ScrapCircuit.Character
         [SerializeField] private InputActionReference attackActionReference;
 
         [Header("Weapon Stats (Medium Cadence)")]
-        [SerializeField, Min(0.5f)] private float fireRate = 4.5f;
+        [SerializeField, Min(0.5f)] private float fireRate = 3.0f;
         [SerializeField, Min(1f)] private float damage = 12f;
         [SerializeField, Min(1f)] private float projectileSpeed = 24f;
         [SerializeField, Min(0.1f)] private float projectileLifetime = 1.4f;
