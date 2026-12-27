@@ -1,3 +1,5 @@
+using System;
+using ScrapCircuit.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -10,29 +12,57 @@ namespace ScrapCircuit.Character
         [Header("Configuration")]
         [SerializeField] private PlayerMovementConfig config;
         [SerializeField] private IsometricCameraRig cameraRig;
+        [SerializeField] private PlayerAimController aimController;
         [SerializeField] private Transform visualRoot;
 
         [Header("Input (New Input System)")]
-        [Tooltip("Assign Player/Move from InputSystem_Actions, or leave empty to use built-in WASD/Arrows/Gamepad fallback.")]
+        [Tooltip("Assign Player/Move from InputSystem_Actions, or leave empty for built-in WASD/Arrows/Gamepad fallback.")]
         [SerializeField] private InputActionReference moveActionReference;
+
+        [Tooltip("Assign a Dash action, or leave empty for built-in Space / Gamepad Right Trigger fallback.")]
+        [SerializeField] private InputActionReference dashActionReference;
+
+        [Header("Mass Testing (Greybox)")]
+        [Tooltip("Extra mass added on top of baseMass when testing weight/inertia before attaching modular parts.")]
+        [SerializeField, Range(0f, 40f)] private float debugAdditionalMass = 0f;
 
         [Header("Fallback Defaults (used if Config is null)")]
         [SerializeField, Min(0.1f)] private float defaultMoveSpeed = 7.5f;
         [SerializeField, Min(0.1f)] private float defaultAcceleration = 45f;
         [SerializeField, Min(0.1f)] private float defaultDeceleration = 55f;
-        [SerializeField, Min(0.1f)] private float defaultTurnSpeed = 14f;
+        [SerializeField, Min(0.1f)] private float defaultTurnSpeed = 18f;
         [SerializeField] private float defaultGravity = -20f;
 
         private CharacterController _controller;
+        private IMassProvider _massProvider;
         private InputAction _runtimeFallbackMove;
+        private InputAction _runtimeFallbackDash;
+
         private Vector3 _planarVelocity;
         private float _verticalVelocity;
 
+        private bool _isDashing;
+        private Vector3 _dashDirection;
+        private float _dashTimer;
+        private float _dashCooldownTimer;
+        private float _dashBufferTimer;
+        private float _activeDashSpeed;
+
+        /// <summary>
+        /// Fired when a dash begins. Parameters: normalized dash direction, kinetic impulse (mass * dashSpeed).
+        /// </summary>
+        public event Action<Vector3, float> Dashed;
+
         public Vector3 PlanarVelocity => _planarVelocity;
+        public bool IsDashing => _isDashing;
+        public float DashCooldownRemaining => Mathf.Max(0f, _dashCooldownTimer);
+        public float TotalMass => GetBaseMass() + GetAdditionalMass();
+        public float EffectiveMoveSpeed => ComputeEffectiveMoveSpeed();
 
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
+            _massProvider = GetComponent<IMassProvider>();
 
             if (visualRoot == null)
             {
@@ -42,6 +72,11 @@ namespace ScrapCircuit.Character
             if (cameraRig == null)
             {
                 cameraRig = FindFirstObjectByType<IsometricCameraRig>();
+            }
+
+            if (aimController == null)
+            {
+                aimController = GetComponent<PlayerAimController>();
             }
         }
 
@@ -56,6 +91,18 @@ namespace ScrapCircuit.Character
                 EnsureFallbackMoveAction();
                 _runtimeFallbackMove.Enable();
             }
+
+            if (dashActionReference != null && dashActionReference.action != null)
+            {
+                dashActionReference.action.performed += OnDashPerformed;
+                dashActionReference.action.Enable();
+            }
+            else
+            {
+                EnsureFallbackDashAction();
+                _runtimeFallbackDash.performed += OnDashPerformed;
+                _runtimeFallbackDash.Enable();
+            }
         }
 
         private void OnDisable()
@@ -69,48 +116,187 @@ namespace ScrapCircuit.Character
             {
                 _runtimeFallbackMove.Disable();
             }
+
+            if (dashActionReference != null && dashActionReference.action != null)
+            {
+                dashActionReference.action.performed -= OnDashPerformed;
+                dashActionReference.action.Disable();
+            }
+
+            if (_runtimeFallbackDash != null)
+            {
+                _runtimeFallbackDash.performed -= OnDashPerformed;
+                _runtimeFallbackDash.Disable();
+            }
         }
 
         private void OnDestroy()
         {
             _runtimeFallbackMove?.Dispose();
+            _runtimeFallbackDash?.Dispose();
         }
 
         private void Update()
         {
+            float dt = Time.deltaTime;
+            if (_dashCooldownTimer > 0f)
+            {
+                _dashCooldownTimer = Mathf.Max(0f, _dashCooldownTimer - dt);
+            }
+
+            if (_dashBufferTimer > 0f)
+            {
+                _dashBufferTimer = Mathf.Max(0f, _dashBufferTimer - dt);
+            }
+
             Vector2 moveInput = ReadMoveInput();
             Vector3 desiredDirection = ResolveWorldDirection(moveInput);
 
-            float moveSpeed = config != null ? config.moveSpeed : defaultMoveSpeed;
-            float acceleration = config != null ? config.acceleration : defaultAcceleration;
-            float deceleration = config != null ? config.deceleration : defaultDeceleration;
-            float turnSpeed = config != null ? config.turnSpeed : defaultTurnSpeed;
+            if (!_isDashing && _dashBufferTimer > 0f && _dashCooldownTimer <= 0f)
+            {
+                StartDash(desiredDirection);
+            }
+
+            if (_isDashing)
+            {
+                _dashTimer -= dt;
+                _planarVelocity = _dashDirection * _activeDashSpeed;
+
+                if (_dashTimer <= 0f)
+                {
+                    _isDashing = false;
+                    // Bleed smoothly into normal top speed rather than snapping to zero.
+                    float maxNormalSpeed = ComputeEffectiveMoveSpeed();
+                    if (_planarVelocity.magnitude > maxNormalSpeed)
+                    {
+                        _planarVelocity = _planarVelocity.normalized * maxNormalSpeed;
+                    }
+                }
+            }
+            else
+            {
+                float effectiveSpeed = ComputeEffectiveMoveSpeed();
+                float massRatio = GetMassRatio();
+                float inertiaExp = config != null ? config.massInertiaExponent : 0.65f;
+                float inertiaFactor = 1f / Mathf.Pow(massRatio, inertiaExp);
+
+                float accel = (config != null ? config.acceleration : defaultAcceleration) * inertiaFactor;
+                float decel = (config != null ? config.deceleration : defaultDeceleration) * inertiaFactor;
+
+                Vector3 targetVelocity = desiredDirection * effectiveSpeed;
+                float rate = desiredDirection.sqrMagnitude > 0.001f ? accel : decel;
+                _planarVelocity = Vector3.MoveTowards(_planarVelocity, targetVelocity, rate * dt);
+            }
+
             float gravity = config != null ? config.gravity : defaultGravity;
-
-            Vector3 targetVelocity = desiredDirection * moveSpeed;
-            float rate = desiredDirection.sqrMagnitude > 0.001f ? acceleration : deceleration;
-            _planarVelocity = Vector3.MoveTowards(_planarVelocity, targetVelocity, rate * Time.deltaTime);
-
             if (_controller.isGrounded && _verticalVelocity < 0f)
             {
                 _verticalVelocity = -2f;
             }
             else
             {
-                _verticalVelocity += gravity * Time.deltaTime;
+                _verticalVelocity += gravity * dt;
             }
 
             Vector3 motion = _planarVelocity + Vector3.up * _verticalVelocity;
-            _controller.Move(motion * Time.deltaTime);
+            _controller.Move(motion * dt);
 
-            if (_planarVelocity.sqrMagnitude > 0.01f)
+            UpdateVisualRotation(dt);
+        }
+
+        private void OnDashPerformed(InputAction.CallbackContext _)
+        {
+            _dashBufferTimer = config != null ? config.dashInputBufferTime : 0.12f;
+        }
+
+        private void StartDash(Vector3 moveDirection)
+        {
+            bool dashTowardMove = config == null || config.dashTowardMoveInput;
+            Vector3 chosenDir = Vector3.zero;
+
+            if (dashTowardMove && moveDirection.sqrMagnitude > 0.01f)
             {
-                Quaternion targetRotation = Quaternion.LookRotation(_planarVelocity.normalized, Vector3.up);
-                visualRoot.rotation = Quaternion.Slerp(
-                    visualRoot.rotation,
-                    targetRotation,
-                    1f - Mathf.Exp(-turnSpeed * Time.deltaTime));
+                chosenDir = moveDirection.normalized;
             }
+            else if (aimController != null && aimController.HasValidAim)
+            {
+                chosenDir = aimController.AimDirection;
+            }
+            else
+            {
+                chosenDir = visualRoot.forward;
+            }
+
+            chosenDir.y = 0f;
+            _dashDirection = chosenDir.sqrMagnitude > 0.001f ? chosenDir.normalized : Vector3.forward;
+
+            float massRatio = GetMassRatio();
+            float baseDashSpeed = config != null ? config.dashSpeed : 20f;
+            float dashDuration = config != null ? config.dashDuration : 0.16f;
+            float baseCooldown = config != null ? config.dashCooldown : 0.75f;
+            float dashSpeedExp = config != null ? config.massDashSpeedExponent : 0.30f;
+            float dashCdExp = config != null ? config.massDashCooldownExponent : 0.25f;
+
+            _activeDashSpeed = baseDashSpeed / Mathf.Pow(massRatio, dashSpeedExp);
+            _dashTimer = dashDuration;
+            _dashCooldownTimer = baseCooldown * Mathf.Pow(massRatio, dashCdExp);
+            _dashBufferTimer = 0f;
+            _isDashing = true;
+
+            float kineticImpulse = TotalMass * _activeDashSpeed;
+            Dashed?.Invoke(_dashDirection, kineticImpulse);
+        }
+
+        private void UpdateVisualRotation(float dt)
+        {
+            Vector3 lookDirection = Vector3.zero;
+
+            if (aimController != null && aimController.HasValidAim)
+            {
+                lookDirection = aimController.AimDirection;
+            }
+            else if (_planarVelocity.sqrMagnitude > 0.01f)
+            {
+                lookDirection = _planarVelocity.normalized;
+            }
+
+            if (lookDirection.sqrMagnitude < 0.001f)
+            {
+                return;
+            }
+
+            float turnSpeed = config != null ? config.turnSpeed : defaultTurnSpeed;
+            Quaternion targetRotation = Quaternion.LookRotation(lookDirection, Vector3.up);
+            visualRoot.rotation = Quaternion.Slerp(
+                visualRoot.rotation,
+                targetRotation,
+                1f - Mathf.Exp(-turnSpeed * dt));
+        }
+
+        private float GetBaseMass()
+        {
+            return config != null ? Mathf.Max(1f, config.baseMass) : 10f;
+        }
+
+        private float GetAdditionalMass()
+        {
+            float providerMass = _massProvider != null ? Mathf.Max(0f, _massProvider.AdditionalMass) : 0f;
+            return providerMass + Mathf.Max(0f, debugAdditionalMass);
+        }
+
+        private float GetMassRatio()
+        {
+            return Mathf.Max(1f, TotalMass / GetBaseMass());
+        }
+
+        private float ComputeEffectiveMoveSpeed()
+        {
+            float baseSpeed = config != null ? config.moveSpeed : defaultMoveSpeed;
+            float penaltyExp = config != null ? config.massSpeedPenaltyExponent : 0.35f;
+            float minMultiplier = config != null ? config.minSpeedMultiplier : 0.45f;
+
+            float multiplier = Mathf.Max(minMultiplier, 1f / Mathf.Pow(GetMassRatio(), penaltyExp));
+            return baseSpeed * multiplier;
         }
 
         private Vector2 ReadMoveInput()
@@ -168,7 +354,23 @@ namespace ScrapCircuit.Character
                 .With("Down", "<Keyboard>/downArrow")
                 .With("Left", "<Keyboard>/leftArrow")
                 .With("Right", "<Keyboard>/rightArrow");
-            _runtimeFallbackMove.AddBinding("<Gamepad>/leftStick");
+            _runtimeFallbackMove.AddBinding(
+                "<Gamepad>/leftStick",
+                processors: "stickDeadzone(min=0.15,max=0.85)");
+        }
+
+        private void EnsureFallbackDashAction()
+        {
+            if (_runtimeFallbackDash != null)
+            {
+                return;
+            }
+
+            _runtimeFallbackDash = new InputAction("Dash", InputActionType.Button);
+            _runtimeFallbackDash.AddBinding("<Keyboard>/space");
+            _runtimeFallbackDash.AddBinding(
+                "<Gamepad>/rightTrigger",
+                interactions: "press(pressPoint=0.2)");
         }
     }
 }

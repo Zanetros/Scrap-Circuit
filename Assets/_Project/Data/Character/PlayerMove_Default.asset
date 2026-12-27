@@ -15,5 +15,16 @@ MonoBehaviour:
   moveSpeed: 7.5
   acceleration: 45
   deceleration: 55
-  turnSpeed: 14
+  turnSpeed: 18
   gravity: -20
+  dashSpeed: 20
+  dashDuration: 0.16
+  dashCooldown: 0.75
+  dashInputBufferTime: 0.12
+  dashTowardMoveInput: 1
+  baseMass: 10
+  massSpeedPenaltyExponent: 0.35
+  minSpeedMultiplier: 0.45
+  massInertiaExponent: 0.65
+  massDashSpeedExponent: 0.3
+  massDashCooldownExponent: 0.25
