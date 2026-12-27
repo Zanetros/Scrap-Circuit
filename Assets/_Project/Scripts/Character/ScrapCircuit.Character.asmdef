@@ -4,6 +4,7 @@
     "references": [
         "ScrapCircuit.Core",
         "ScrapCircuit.Combat",
+        "ScrapCircuit.Circuit",
         "Unity.InputSystem",
         "Unity.Cinemachine"
     ],

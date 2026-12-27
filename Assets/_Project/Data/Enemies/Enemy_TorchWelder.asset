@@ -16,9 +16,9 @@ MonoBehaviour:
   acceleration: 14
   angularSpeed: 360
   repathInterval: 0.15
-  stoppingDistance: 2.4
-  attackRange: 3
-  attackExitRange: 3.8
+  stoppingDistance: 2.5
+  attackRange: 3.2
+  attackExitRange: 3.9
   aimAngleTolerance: 35
   aimTurnSpeed: 10
   windupDuration: 0.35

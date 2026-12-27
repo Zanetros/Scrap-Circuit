@@ -41,7 +41,7 @@ namespace ScrapCircuit.Enemies
         [SerializeField, Min(0f)] private float damagePerSecond = 20f;
         [SerializeField, Min(0.05f)] private float damageTickInterval = 0.2f;
         [SerializeField, Range(5f, 45f)] private float flameConeHalfAngle = 15f;
-        [SerializeField, Min(0.05f)] private float flameBeamRadius = 0.35f;
+        [SerializeField, Min(0.1f)] private float particleHitRadius = 0.55f;
         [SerializeField] private LayerMask lineOfSightMask = ~0;
         [SerializeField, Min(0.1f)] private float lineOfSightHeight = 0.95f;
 
@@ -52,6 +52,8 @@ namespace ScrapCircuit.Enemies
         [Header("References")]
         [SerializeField] private Transform target;
         [SerializeField] private ParticleSystem torchFlameParticles;
+
+        private readonly ParticleSystem.Particle[] _particleBuffer = new ParticleSystem.Particle[128];
 
         private NavMeshAgent _agent;
         private IDamageable _targetDamageable;
@@ -269,15 +271,14 @@ namespace ScrapCircuit.Enemies
         {
             _state = State.Firing;
             _stateTimer = BurstDuration;
-            // Small delay so flame particles visibly reach the target before the first damage tick.
-            _damageTickTimer = 0.14f;
+            _damageTickTimer = 0f;
             _agent.isStopped = true;
             SetFlameActive(true);
         }
 
         private void TryApplyTorchDamage(Vector3 toTarget, float distance)
         {
-            if (DamagePerSecond <= 0f || target == null || !HasLineOfSightToTarget())
+            if (DamagePerSecond <= 0f || target == null || torchFlameParticles == null || !HasLineOfSightToTarget())
             {
                 return;
             }
@@ -296,46 +297,40 @@ namespace ScrapCircuit.Enemies
                 return;
             }
 
-            // Measure directly from the actual flame nozzle along the particle stream direction.
-            Vector3 nozzlePos = torchFlameParticles != null
-                ? torchFlameParticles.transform.position
-                : transform.position + Vector3.up * lineOfSightHeight + transform.forward * 0.9f;
-            Vector3 flameForward = torchFlameParticles != null
-                ? torchFlameParticles.transform.forward
-                : transform.forward;
-            flameForward.y = 0f;
-            if (flameForward.sqrMagnitude < 0.001f)
-            {
-                flameForward = transform.forward;
-            }
-            flameForward.Normalize();
-
-            Vector3 targetPos = target.position;
-            Vector3 nozzleToTarget = new Vector3(targetPos.x - nozzlePos.x, 0f, targetPos.z - nozzlePos.z);
-
-            float forwardDist = Vector3.Dot(nozzleToTarget, flameForward);
-            float flameReach = ComputeFlameLength();
-            if (forwardDist < -0.2f || forwardDist > flameReach)
+            // Only apply damage when an actual live, visible flame particle overlaps the target.
+            int aliveCount = torchFlameParticles.GetParticles(_particleBuffer);
+            if (aliveCount <= 0)
             {
                 return;
             }
 
-            // Perpendicular distance from the center of the flame jet.
-            Vector3 closestPointOnJet = flameForward * Mathf.Max(0f, forwardDist);
-            float lateralDist = (nozzleToTarget - closestPointOnJet).magnitude;
+            Vector3 targetPos = target.position;
+            float hitRadiusSq = particleHitRadius * particleHitRadius;
 
-            // Allowed radius expands with the cone angle along the jet length.
-            float coneRadiusAtDist = flameBeamRadius + Mathf.Max(0f, forwardDist) * Mathf.Tan(FlameConeHalfAngle * Mathf.Deg2Rad);
-            if (lateralDist <= coneRadiusAtDist)
+            for (int i = 0; i < aliveCount; i++)
             {
-                _targetDamageable.TakeDamage(DamagePerSecond * DamageTickInterval);
+                ParticleSystem.Particle p = _particleBuffer[i];
+
+                // Ignore nearly invisible fading smoke particles at the tail of their lifetime.
+                if (p.startLifetime > 0f && p.remainingLifetime < p.startLifetime * 0.25f)
+                {
+                    continue;
+                }
+
+                float dx = p.position.x - targetPos.x;
+                float dz = p.position.z - targetPos.z;
+                if (dx * dx + dz * dz <= hitRadiusSq)
+                {
+                    _targetDamageable.TakeDamage(DamagePerSecond * DamageTickInterval);
+                    return;
+                }
             }
         }
 
         private float ComputeFlameLength()
         {
             const float nozzleOffset = 0.9f;
-            return Mathf.Max(0.4f, AttackRange - nozzleOffset * 0.5f);
+            return Mathf.Max(0.4f, AttackRange - nozzleOffset * 0.35f);
         }
 
         private bool HasLineOfSightToTarget()
@@ -470,10 +465,10 @@ namespace ScrapCircuit.Enemies
             if (autoMatchFlameToRange && torchFlameParticles != null)
             {
                 ParticleSystem.MainModule main = torchFlameParticles.main;
-                float avgLifetime = Mathf.Max(0.1f, (main.startLifetime.constantMin + main.startLifetime.constantMax) * 0.5f);
+                float visibleLifetime = Mathf.Max(0.1f, (main.startLifetime.constantMin + main.startLifetime.constantMax) * 0.5f * 0.75f);
                 float desiredFlameLength = ComputeFlameLength();
-                float baseSpeed = desiredFlameLength / avgLifetime;
-                main.startSpeed = new ParticleSystem.MinMaxCurve(baseSpeed * 0.85f, baseSpeed * 1.15f);
+                float baseSpeed = desiredFlameLength / visibleLifetime;
+                main.startSpeed = new ParticleSystem.MinMaxCurve(baseSpeed * 0.88f, baseSpeed * 1.12f);
             }
         }
 

@@ -2,7 +2,8 @@
     "name": "ScrapCircuit.UI",
     "rootNamespace": "ScrapCircuit.UI",
     "references": [
-        "ScrapCircuit.Core"
+        "ScrapCircuit.Core",
+        "ScrapCircuit.Circuit"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

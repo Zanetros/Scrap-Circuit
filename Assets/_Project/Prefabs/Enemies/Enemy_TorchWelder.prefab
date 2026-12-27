@@ -259,8 +259,8 @@ ParticleSystem:
     startSpeed:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 16.1
-      minScalar: 11.900002
+      scalar: 13.256206
+      minScalar: 10.415589
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -4949,6 +4949,7 @@ GameObject:
   - component: {fileID: 4598775625658795416}
   - component: {fileID: 3366194862467179744}
   - component: {fileID: 5833722348586825426}
+  - component: {fileID: 6199598591316588535}
   m_Layer: 0
   m_Name: Enemy_TorchWelder
   m_TagString: Untagged
@@ -4987,7 +4988,7 @@ NavMeshAgent:
   m_Acceleration: 14
   avoidancePriority: 50
   m_AngularSpeed: 360
-  m_StoppingDistance: 4.8
+  m_StoppingDistance: 2.5
   m_AutoTraverseOffMeshLink: 1
   m_AutoBraking: 1
   m_AutoRepath: 1
@@ -5012,10 +5013,10 @@ MonoBehaviour:
   moveSpeed: 4.6
   acceleration: 14
   angularSpeed: 360
-  stoppingDistance: 4.8
+  stoppingDistance: 2.5
   repathInterval: 0.15
-  attackRange: 5
-  attackExitRange: 6.1
+  attackRange: 3.2
+  attackExitRange: 3.9
   aimAngleTolerance: 35
   aimTurnSpeed: 10
   windupDuration: 0.35
@@ -5024,7 +5025,7 @@ MonoBehaviour:
   damagePerSecond: 20
   damageTickInterval: 0.2
   flameConeHalfAngle: 15
-  flameBeamRadius: 0.35
+  particleHitRadius: 0.55
   lineOfSightMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -5081,6 +5082,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e24798bacb211747b7e6c75c3568c5a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ScrapCircuit.Core::ScrapCircuit.Core.PooledDespawnOnDeath
+--- !u!114 &6199598591316588535
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3571618715576032040}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8fc250113fd25604c8b038731d916581, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ScrapCircuit.Circuit::ScrapCircuit.Circuit.ModuleDropOnDeath
+  moduleToDrop: {fileID: 11400000, guid: 0856703a938f4b24e8968499d9a9e770, type: 2}
+  dropChance: 0.2
 --- !u!1 &3609209316804751404
 GameObject:
   m_ObjectHideFlags: 0

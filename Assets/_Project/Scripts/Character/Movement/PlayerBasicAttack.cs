@@ -1,3 +1,4 @@
+using ScrapCircuit.Circuit;
 using ScrapCircuit.Combat;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -36,12 +37,17 @@ namespace ScrapCircuit.Character
 
         private ObjectPool<BasicProjectile> _projectilePool;
         private Transform _poolContainer;
+        private ChassisSocketSystem _socketSystem;
         private InputAction _runtimeFallbackAttack;
         private bool _isFireHeld;
         private float _fireCooldownTimer;
 
+        private bool HasEquippedWeaponModules => _socketSystem != null && _socketSystem.EquippedCount > 0;
+
         private void Awake()
         {
+            _socketSystem = GetComponent<ChassisSocketSystem>();
+
             if (aimController == null)
             {
                 aimController = GetComponent<PlayerAimController>();
@@ -103,12 +109,17 @@ namespace ScrapCircuit.Character
 
         private void Update()
         {
+            if (Time.timeScale <= 0f)
+            {
+                return;
+            }
+
             if (_fireCooldownTimer > 0f)
             {
                 _fireCooldownTimer = Mathf.Max(0f, _fireCooldownTimer - Time.deltaTime);
             }
 
-            if (_isFireHeld && _fireCooldownTimer <= 0f)
+            if (_isFireHeld && !HasEquippedWeaponModules && _fireCooldownTimer <= 0f)
             {
                 FireShot();
             }
@@ -116,8 +127,13 @@ namespace ScrapCircuit.Character
 
         private void OnFireStarted(InputAction.CallbackContext _)
         {
+            if (Time.timeScale <= 0f)
+            {
+                return;
+            }
+
             _isFireHeld = true;
-            if (_fireCooldownTimer <= 0f)
+            if (!HasEquippedWeaponModules && _fireCooldownTimer <= 0f)
             {
                 FireShot();
             }
