@@ -287,6 +287,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ScrapCircuit.UI::ScrapCircuit.UI.MainMenuController
   gameplaySceneName: Gym_Greybox
+  menuMusicClip: {fileID: 8300000, guid: 7d4e9b2a1c6f48e39a2b5d8c1f0e3a7b, type: 3}
+  menuMusicSource: {fileID: 0}
+  menuMusicVolume: 0.42
 --- !u!114 &548254582
 MonoBehaviour:
   m_ObjectHideFlags: 0
