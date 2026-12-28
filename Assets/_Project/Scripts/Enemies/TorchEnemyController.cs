@@ -307,87 +307,19 @@ namespace ScrapCircuit.Enemies
                 return;
             }
 
-            // Only apply damage when an actual live, visible flame particle overlaps the target.
-            int aliveCount = torchFlameParticles.GetParticles(_particleBuffer);
-            if (aliveCount <= 0)
+            if (TorchFlameSensor.HasOverlappingFlameParticle(
+                    torchFlameParticles,
+                    _particleBuffer,
+                    target.position,
+                    particleHitRadius))
             {
-                return;
+                _targetDamageable.TakeDamage(DamagePerSecond * DamageTickInterval);
             }
-
-            Vector3 targetPos = target.position;
-            float hitRadiusSq = particleHitRadius * particleHitRadius;
-
-            for (int i = 0; i < aliveCount; i++)
-            {
-                ParticleSystem.Particle p = _particleBuffer[i];
-
-                // Ignore nearly invisible fading smoke particles at the tail of their lifetime.
-                if (p.startLifetime > 0f && p.remainingLifetime < p.startLifetime * 0.25f)
-                {
-                    continue;
-                }
-
-                float dx = p.position.x - targetPos.x;
-                float dz = p.position.z - targetPos.z;
-                if (dx * dx + dz * dz <= hitRadiusSq)
-                {
-                    _targetDamageable.TakeDamage(DamagePerSecond * DamageTickInterval);
-                    return;
-                }
-            }
-        }
-
-        private float ComputeFlameLength()
-        {
-            const float nozzleOffset = 0.9f;
-            return Mathf.Max(0.4f, AttackRange - nozzleOffset * 0.35f);
         }
 
         private bool HasLineOfSightToTarget()
         {
-            if (target == null)
-            {
-                return false;
-            }
-
-            Vector3 origin = transform.position + Vector3.up * lineOfSightHeight;
-            Vector3 destination = target.position + Vector3.up * lineOfSightHeight;
-            Vector3 delta = destination - origin;
-            float dist = delta.magnitude;
-            if (dist <= 0.05f)
-            {
-                return true;
-            }
-
-            Vector3 dir = delta / dist;
-            RaycastHit[] hits = Physics.RaycastAll(origin, dir, dist, lineOfSightMask, QueryTriggerInteraction.Ignore);
-            float nearestObstacleDist = float.MaxValue;
-            float targetHitDist = dist;
-
-            for (int i = 0; i < hits.Length; i++)
-            {
-                Transform hitTransform = hits[i].transform;
-                if (hitTransform == transform || hitTransform.IsChildOf(transform))
-                {
-                    continue;
-                }
-
-                if (hitTransform == target || hitTransform.IsChildOf(target))
-                {
-                    if (hits[i].distance < targetHitDist)
-                    {
-                        targetHitDist = hits[i].distance;
-                    }
-                    continue;
-                }
-
-                if (hits[i].distance < nearestObstacleDist)
-                {
-                    nearestObstacleDist = hits[i].distance;
-                }
-            }
-
-            return nearestObstacleDist > targetHitDist;
+            return TorchFlameSensor.HasLineOfSight(transform, target, lineOfSightHeight, lineOfSightMask);
         }
 
         private void CacheTargetDamageable()
@@ -438,35 +370,7 @@ namespace ScrapCircuit.Enemies
 
         private void SetFlameActive(bool active)
         {
-            if (torchFlameParticles != null)
-            {
-                if (active)
-                {
-                    if (!torchFlameParticles.isPlaying)
-                    {
-                        torchFlameParticles.Play();
-                    }
-                }
-                else if (torchFlameParticles.isPlaying)
-                {
-                    torchFlameParticles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
-                }
-            }
-
-            if (torchLoopAudio != null)
-            {
-                if (active)
-                {
-                    if (!torchLoopAudio.isPlaying)
-                    {
-                        torchLoopAudio.Play();
-                    }
-                }
-                else if (torchLoopAudio.isPlaying)
-                {
-                    torchLoopAudio.Stop();
-                }
-            }
+            TorchFlameSensor.SetFlameActive(torchFlameParticles, torchLoopAudio, active);
         }
 
         private void ApplyRuntimeSettings()
@@ -488,13 +392,9 @@ namespace ScrapCircuit.Enemies
                 _agent.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
             }
 
-            if (autoMatchFlameToRange && torchFlameParticles != null)
+            if (autoMatchFlameToRange)
             {
-                ParticleSystem.MainModule main = torchFlameParticles.main;
-                float visibleLifetime = Mathf.Max(0.1f, (main.startLifetime.constantMin + main.startLifetime.constantMax) * 0.5f * 0.75f);
-                float desiredFlameLength = ComputeFlameLength();
-                float baseSpeed = desiredFlameLength / visibleLifetime;
-                main.startSpeed = new ParticleSystem.MinMaxCurve(baseSpeed * 0.88f, baseSpeed * 1.12f);
+                TorchFlameSensor.SyncFlameSpeedToRange(torchFlameParticles, AttackRange);
             }
         }
 

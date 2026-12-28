@@ -1,0 +1,11 @@
+{
+  "scrap-circuit-stop-gate": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File ./hooks/stop-verify.ps1",
+        "timeout": 15
+      }
+    ]
+  }
+}
