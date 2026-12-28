@@ -5,6 +5,7 @@ namespace ScrapCircuit.Core
     public static class FrameRateBootstrap
     {
         public const int DefaultFallbackFps = 60;
+        public const int EditorTargetFps = 60;
         public const int MinTargetFps = 60;
         public const int MaxTargetFps = 144;
 
@@ -12,9 +13,8 @@ namespace ScrapCircuit.Core
         private static void ApplyDefaultFrameRateLimit()
         {
 #if UNITY_EDITOR
-            double refreshHz = Screen.currentResolution.refreshRateRatio.value;
             QualitySettings.vSyncCount = 0;
-            Application.targetFrameRate = ResolveTargetFrameRate(refreshHz);
+            Application.targetFrameRate = EditorTargetFps;
 #else
             QualitySettings.vSyncCount = 1;
             Application.targetFrameRate = -1;

@@ -39,16 +39,33 @@ namespace ScrapCircuit.Arena
 
         public void Configure(float circleRadius, float verticalOffset, Color ringColor, Color fillColor)
         {
-            _radius = Mathf.Max(0.2f, circleRadius);
-            _groundOffset = Mathf.Max(0.005f, verticalOffset);
+            float clampedRadius = Mathf.Max(0.2f, circleRadius);
+            float clampedOffset = Mathf.Max(0.005f, verticalOffset);
+            bool radiusChanged = !Mathf.Approximately(_radius, clampedRadius);
+            bool ringColorChanged = _ringColor != ringColor;
+            bool fillColorChanged = _fillColor != fillColor;
+
+            _radius = clampedRadius;
+            _groundOffset = clampedOffset;
             _ringColor = ringColor;
             _fillColor = fillColor;
 
             if (_visualsBuilt)
             {
-                RebuildMeshes();
-                ApplyMaterialColor(_ringMaterial, _ringColor);
-                ApplyMaterialColor(_fillMaterial, _fillColor);
+                if (radiusChanged)
+                {
+                    RebuildMeshes();
+                }
+
+                if (ringColorChanged)
+                {
+                    ApplyMaterialColor(_ringMaterial, _ringColor);
+                }
+
+                if (fillColorChanged)
+                {
+                    ApplyMaterialColor(_fillMaterial, _fillColor);
+                }
             }
         }
 
