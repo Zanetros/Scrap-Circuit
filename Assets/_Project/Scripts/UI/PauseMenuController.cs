@@ -34,12 +34,37 @@ namespace ScrapCircuit.UI
 
         private bool _isPaused;
         private float _previousTimeScale = 1f;
+        private HealthComponent _playerHealth;
+        private GameOverScreenController _gameOverScreen;
 
         public bool IsPaused => _isPaused;
 
         private void Awake()
         {
             _uiDocument = GetComponent<UIDocument>();
+
+            GameObject playerObj = GameObject.FindWithTag("Player");
+            if (playerObj != null)
+            {
+                _playerHealth = playerObj.GetComponent<HealthComponent>();
+            }
+
+            EnsureGameOverScreenExists();
+        }
+
+        private void EnsureGameOverScreenExists()
+        {
+            _gameOverScreen = FindFirstObjectByType<GameOverScreenController>();
+            if (_gameOverScreen != null || _uiDocument == null)
+            {
+                return;
+            }
+
+            GameObject go = new GameObject("UI_GameOverScreen");
+            UIDocument doc = go.AddComponent<UIDocument>();
+            doc.panelSettings = _uiDocument.panelSettings;
+            doc.sortingOrder = _uiDocument.sortingOrder + 5f;
+            _gameOverScreen = go.AddComponent<GameOverScreenController>();
         }
 
         private void OnEnable()
@@ -94,6 +119,11 @@ namespace ScrapCircuit.UI
 
         private void OnPausePerformed(InputAction.CallbackContext _)
         {
+            if (IsGameOverActive())
+            {
+                return;
+            }
+
             if (_isPaused)
             {
                 Resume();
@@ -102,6 +132,16 @@ namespace ScrapCircuit.UI
             {
                 Pause();
             }
+        }
+
+        private bool IsGameOverActive()
+        {
+            if (_playerHealth != null && _playerHealth.IsDead)
+            {
+                return true;
+            }
+
+            return _gameOverScreen != null && (_gameOverScreen.IsPending || _gameOverScreen.IsShown);
         }
 
         public void Pause()

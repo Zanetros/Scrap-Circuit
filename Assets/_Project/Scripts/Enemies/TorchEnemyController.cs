@@ -146,6 +146,18 @@ namespace ScrapCircuit.Enemies
                 return;
             }
 
+            if (_targetDamageable == null)
+            {
+                CacheTargetDamageable();
+            }
+
+            if (_targetDamageable != null && _targetDamageable.IsDead)
+            {
+                _agent.isStopped = true;
+                SetFlameActive(false);
+                return;
+            }
+
             float dt = Time.deltaTime;
             Vector3 toTarget = target.position - transform.position;
             toTarget.y = 0f;

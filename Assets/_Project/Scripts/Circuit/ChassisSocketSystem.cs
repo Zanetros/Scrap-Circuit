@@ -5,6 +5,12 @@ using UnityEngine.InputSystem;
 
 namespace ScrapCircuit.Circuit
 {
+    public enum SocketFireChannel
+    {
+        Left = 0,
+        Right = 1
+    }
+
     [DisallowMultipleComponent]
     public sealed class ChassisSocketSystem : MonoBehaviour, IMassProvider
     {
@@ -12,8 +18,10 @@ namespace ScrapCircuit.Circuit
         [SerializeField] private Transform[] weaponSocketTransforms = new Transform[2];
 
         [Header("Combat Input")]
-        [Tooltip("Assign Player/Attack, or leave empty for Left Click / Gamepad RB & West fallback.")]
-        [SerializeField] private InputActionReference fireActionReference;
+        [Tooltip("Optional override for Left Socket fire. Leave empty for Left Mouse / Gamepad LB fallback.")]
+        [SerializeField] private InputActionReference fireLeftActionReference;
+        [Tooltip("Optional override for Right Socket fire. Leave empty for Right Mouse / Gamepad RB fallback.")]
+        [SerializeField] private InputActionReference fireRightActionReference;
         [SerializeField] private Transform aimReference;
         [SerializeField] private LayerMask weaponHitMask = ~0;
 
@@ -24,7 +32,8 @@ namespace ScrapCircuit.Circuit
 
         private WeaponModuleBase[] _equippedModules;
         private IAimProvider _aimProvider;
-        private InputAction _runtimeFallbackFire;
+        private InputAction _runtimeFallbackFireLeft;
+        private InputAction _runtimeFallbackFireRight;
         private float _totalAttachedMass;
 
         public event Action<int, ModuleDefinition> ModuleEquipped;
@@ -68,33 +77,65 @@ namespace ScrapCircuit.Circuit
 
         private void OnEnable()
         {
-            if (fireActionReference != null && fireActionReference.action != null)
+            if (fireLeftActionReference != null && fireLeftActionReference.action != null)
             {
-                fireActionReference.action.Enable();
+                fireLeftActionReference.action.Enable();
             }
             else
             {
-                EnsureFallbackFireAction();
-                _runtimeFallbackFire.Enable();
+                EnsureFallbackFireLeftAction();
+                _runtimeFallbackFireLeft.Enable();
+            }
+
+            if (fireRightActionReference != null && fireRightActionReference.action != null)
+            {
+                fireRightActionReference.action.Enable();
+            }
+            else
+            {
+                EnsureFallbackFireRightAction();
+                _runtimeFallbackFireRight.Enable();
             }
         }
 
         private void OnDisable()
         {
-            if (fireActionReference != null && fireActionReference.action != null)
+            if (fireLeftActionReference != null && fireLeftActionReference.action != null)
             {
-                fireActionReference.action.Disable();
+                fireLeftActionReference.action.Disable();
             }
 
-            if (_runtimeFallbackFire != null)
+            if (_runtimeFallbackFireLeft != null)
             {
-                _runtimeFallbackFire.Disable();
+                _runtimeFallbackFireLeft.Disable();
+            }
+
+            if (fireRightActionReference != null && fireRightActionReference.action != null)
+            {
+                fireRightActionReference.action.Disable();
+            }
+
+            if (_runtimeFallbackFireRight != null)
+            {
+                _runtimeFallbackFireRight.Disable();
+            }
+
+            if (_equippedModules != null)
+            {
+                for (int i = 0; i < _equippedModules.Length; i++)
+                {
+                    if (_equippedModules[i] != null)
+                    {
+                        _equippedModules[i].TickWeapon(false, transform.forward, transform.position, 0f);
+                    }
+                }
             }
         }
 
         private void OnDestroy()
         {
-            _runtimeFallbackFire?.Dispose();
+            _runtimeFallbackFireLeft?.Dispose();
+            _runtimeFallbackFireRight?.Dispose();
         }
 
         private void Update()
@@ -104,7 +145,8 @@ namespace ScrapCircuit.Circuit
                 return;
             }
 
-            bool isTriggerHeld = IsFirePressed();
+            bool isLeftTriggerHeld = IsFireLeftPressed();
+            bool isRightTriggerHeld = IsFireRightPressed();
             Vector3 aimDir = (_aimProvider != null && _aimProvider.HasValidAim)
                 ? _aimProvider.AimDirection
                 : (aimReference != null ? aimReference.forward : transform.forward);
@@ -118,9 +160,43 @@ namespace ScrapCircuit.Circuit
                 WeaponModuleBase module = _equippedModules[i];
                 if (module != null)
                 {
+                    SocketFireChannel channel = GetSocketFireChannel(i);
+                    bool isTriggerHeld = channel == SocketFireChannel.Left
+                        ? isLeftTriggerHeld
+                        : isRightTriggerHeld;
                     module.TickWeapon(isTriggerHeld, aimDir, aimWorldPoint, dt);
                 }
             }
+        }
+
+        public static SocketFireChannel ResolveSocketFireChannel(string socketTransformName, int socketIndex)
+        {
+            if (!string.IsNullOrWhiteSpace(socketTransformName))
+            {
+                if (socketTransformName.IndexOf("Left", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return SocketFireChannel.Left;
+                }
+
+                if (socketTransformName.IndexOf("Right", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return SocketFireChannel.Right;
+                }
+            }
+
+            return socketIndex % 2 == 0 ? SocketFireChannel.Left : SocketFireChannel.Right;
+        }
+
+        public SocketFireChannel GetSocketFireChannel(int socketIndex)
+        {
+            string rawName = (weaponSocketTransforms != null &&
+                              socketIndex >= 0 &&
+                              socketIndex < weaponSocketTransforms.Length &&
+                              weaponSocketTransforms[socketIndex] != null)
+                ? weaponSocketTransforms[socketIndex].name
+                : null;
+
+            return ResolveSocketFireChannel(rawName, socketIndex);
         }
 
         public ModuleDefinition GetEquippedDefinition(int socketIndex)
@@ -236,27 +312,48 @@ namespace ScrapCircuit.Circuit
             _totalAttachedMass = sum;
         }
 
-        private bool IsFirePressed()
+        private bool IsFireLeftPressed()
         {
-            if (fireActionReference != null && fireActionReference.action != null)
+            if (fireLeftActionReference != null && fireLeftActionReference.action != null)
             {
-                return fireActionReference.action.IsPressed();
+                return fireLeftActionReference.action.IsPressed();
             }
 
-            return _runtimeFallbackFire != null && _runtimeFallbackFire.IsPressed();
+            return _runtimeFallbackFireLeft != null && _runtimeFallbackFireLeft.IsPressed();
         }
 
-        private void EnsureFallbackFireAction()
+        private bool IsFireRightPressed()
         {
-            if (_runtimeFallbackFire != null)
+            if (fireRightActionReference != null && fireRightActionReference.action != null)
+            {
+                return fireRightActionReference.action.IsPressed();
+            }
+
+            return _runtimeFallbackFireRight != null && _runtimeFallbackFireRight.IsPressed();
+        }
+
+        private void EnsureFallbackFireLeftAction()
+        {
+            if (_runtimeFallbackFireLeft != null)
             {
                 return;
             }
 
-            _runtimeFallbackFire = new InputAction("FireModules", InputActionType.Button);
-            _runtimeFallbackFire.AddBinding("<Mouse>/leftButton");
-            _runtimeFallbackFire.AddBinding("<Gamepad>/rightShoulder");
-            _runtimeFallbackFire.AddBinding("<Gamepad>/buttonWest");
+            _runtimeFallbackFireLeft = new InputAction("FireLeftModule", InputActionType.Button);
+            _runtimeFallbackFireLeft.AddBinding("<Mouse>/leftButton");
+            _runtimeFallbackFireLeft.AddBinding("<Gamepad>/leftShoulder");
+        }
+
+        private void EnsureFallbackFireRightAction()
+        {
+            if (_runtimeFallbackFireRight != null)
+            {
+                return;
+            }
+
+            _runtimeFallbackFireRight = new InputAction("FireRightModule", InputActionType.Button);
+            _runtimeFallbackFireRight.AddBinding("<Mouse>/rightButton");
+            _runtimeFallbackFireRight.AddBinding("<Gamepad>/rightShoulder");
         }
     }
 }

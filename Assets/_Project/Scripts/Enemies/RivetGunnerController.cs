@@ -1,4 +1,5 @@
 using ScrapCircuit.Combat;
+using ScrapCircuit.Core;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Pool;
@@ -43,6 +44,7 @@ namespace ScrapCircuit.Enemies
         private Transform _poolContainer;
         private float _repathTimer;
         private float _fireTimer;
+        private IDamageable _targetDamageable;
 
         private void Awake()
         {
@@ -58,6 +60,7 @@ namespace ScrapCircuit.Enemies
                 }
             }
 
+            CacheTargetDamageable();
             InitializePool();
         }
 
@@ -85,12 +88,29 @@ namespace ScrapCircuit.Enemies
         public void SetTarget(Transform newTarget)
         {
             target = newTarget;
+            CacheTargetDamageable();
+        }
+
+        private void CacheTargetDamageable()
+        {
+            _targetDamageable = target != null ? target.GetComponent<IDamageable>() : null;
         }
 
         private void Update()
         {
             if (target == null || !_agent.isOnNavMesh)
             {
+                return;
+            }
+
+            if (_targetDamageable == null)
+            {
+                CacheTargetDamageable();
+            }
+
+            if (_targetDamageable != null && _targetDamageable.IsDead)
+            {
+                _agent.isStopped = true;
                 return;
             }
 
