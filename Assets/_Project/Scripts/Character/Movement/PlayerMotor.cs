@@ -35,6 +35,7 @@ namespace ScrapCircuit.Character
 
         private CharacterController _controller;
         private IMassProvider _massProvider;
+        private IMoveSpeedModifierProvider _moveSpeedModifierProvider;
         private InputAction _runtimeFallbackMove;
         private InputAction _runtimeFallbackDash;
 
@@ -60,6 +61,7 @@ namespace ScrapCircuit.Character
         {
             _controller = GetComponent<CharacterController>();
             _massProvider = GetComponent<IMassProvider>();
+            _moveSpeedModifierProvider = GetComponent<IMoveSpeedModifierProvider>();
 
             if (visualRoot == null)
             {
@@ -291,8 +293,11 @@ namespace ScrapCircuit.Character
             float penaltyExp = config != null ? config.massSpeedPenaltyExponent : 0.35f;
             float minMultiplier = config != null ? config.minSpeedMultiplier : 0.45f;
 
-            float multiplier = Mathf.Max(minMultiplier, 1f / Mathf.Pow(GetMassRatio(), penaltyExp));
-            return baseSpeed * multiplier;
+            float massMultiplier = Mathf.Max(minMultiplier, 1f / Mathf.Pow(GetMassRatio(), penaltyExp));
+            float passiveMultiplier = _moveSpeedModifierProvider != null
+                ? Mathf.Max(0.1f, _moveSpeedModifierProvider.MoveSpeedMultiplier)
+                : 1f;
+            return baseSpeed * massMultiplier * passiveMultiplier;
         }
 
         private Vector2 ReadMoveInput()

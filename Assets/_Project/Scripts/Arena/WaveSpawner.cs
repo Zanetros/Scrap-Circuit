@@ -36,11 +36,16 @@ namespace ScrapCircuit.Arena
 
         [Header("Enemies & Spawns")]
         [SerializeField] private GameObject[] enemyPrefabs;
+        [SerializeField] private float[] enemySpawnWeights;
+        [SerializeField, Min(0.05f)] private float contactChaserSpawnWeight = 0.35f;
         [SerializeField] private Transform[] spawnPoints;
         [SerializeField, Min(0f)] private float spawnJitterRadius = 2.0f;
         [SerializeField] private Transform playerTarget;
+        [SerializeField, HideInInspector] private bool scrapOrbAutoAdded;
 
         private Stack<GameObject>[] _poolsByType;
+        private float[] _resolvedWeights;
+        private int[] _availableCountsBuffer;
         private EnemySpawnIndicatorPool _indicatorPool;
         private readonly List<PendingEnemySpawn> _pendingSpawns = new List<PendingEnemySpawn>(32);
         private int[] _shuffledSpawnIndices;
@@ -72,25 +77,28 @@ namespace ScrapCircuit.Arena
             if (playerTarget == null)
             {
                 GameObject playerObj = GameObject.FindWithTag("Player");
-                if (playerObj != null)
-                {
-                    playerTarget = playerObj.transform;
-                }
+                if (playerObj != null) playerTarget = playerObj.transform;
             }
 
             PrewarmPools();
             InitializeSpawnOrderBuffer();
         }
 
-        private void Start()
+#if UNITY_EDITOR
+        private void OnValidate()
         {
-            SpawnNextWave();
+            if (scrapOrbAutoAdded) return;
+            if (WaveSpawnSelection.TryAutoRegisterScrapOrb(ref enemyPrefabs, ref enemySpawnWeights, contactChaserSpawnWeight))
+            {
+                scrapOrbAutoAdded = true;
+                UnityEditor.EditorUtility.SetDirty(this);
+            }
         }
+#endif
 
-        private void Update()
-        {
-            Tick(Time.deltaTime);
-        }
+        private void Start() => SpawnNextWave();
+
+        private void Update() => Tick(Time.deltaTime);
 
         public void Tick(float deltaTime)
         {
@@ -140,9 +148,16 @@ namespace ScrapCircuit.Arena
             int typeCount = enemyPrefabs.Length;
             int maxWaveEnemies = GetEnemyCountForWave(maxWaves);
             _poolsByType = new Stack<GameObject>[typeCount];
+            _resolvedWeights = new float[typeCount];
+            _availableCountsBuffer = new int[typeCount];
 
             for (int typeIdx = 0; typeIdx < typeCount; typeIdx++)
             {
+                _resolvedWeights[typeIdx] = WaveSpawnSelection.ResolveWeight(
+                    enemyPrefabs,
+                    enemySpawnWeights,
+                    typeIdx,
+                    contactChaserSpawnWeight);
                 Stack<GameObject> stack = new Stack<GameObject>(maxWaveEnemies);
                 _poolsByType[typeIdx] = stack;
 
@@ -349,18 +364,17 @@ namespace ScrapCircuit.Arena
         private GameObject PopRandomAvailableEnemy()
         {
             int typeCount = _poolsByType.Length;
-            int startIdx = UnityEngine.Random.Range(0, typeCount);
-
-            for (int offset = 0; offset < typeCount; offset++)
+            for (int i = 0; i < typeCount; i++)
             {
-                int idx = (startIdx + offset) % typeCount;
-                if (_poolsByType[idx] != null && _poolsByType[idx].Count > 0)
-                {
-                    return _poolsByType[idx].Pop();
-                }
+                _availableCountsBuffer[i] = _poolsByType[i] != null ? _poolsByType[i].Count : 0;
             }
 
-            return null;
+            int chosenIdx = WaveSpawnSelection.SelectWeightedTypeIndex(
+                _resolvedWeights,
+                _availableCountsBuffer,
+                UnityEngine.Random.value);
+
+            return chosenIdx >= 0 ? _poolsByType[chosenIdx].Pop() : null;
         }
 
         private void AssignTarget(GameObject enemy)
@@ -370,18 +384,9 @@ namespace ScrapCircuit.Arena
                 return;
             }
 
-            TorchEnemyController torch = enemy.GetComponent<TorchEnemyController>();
-            if (torch != null)
-            {
-                torch.SetTarget(playerTarget);
-                return;
-            }
-
-            RivetGunnerController gunner = enemy.GetComponent<RivetGunnerController>();
-            if (gunner != null)
-            {
-                gunner.SetTarget(playerTarget);
-            }
+            if (enemy.TryGetComponent(out TorchEnemyController torch)) torch.SetTarget(playerTarget);
+            else if (enemy.TryGetComponent(out RivetGunnerController gunner)) gunner.SetTarget(playerTarget);
+            else if (enemy.TryGetComponent(out ContactChaserEnemyController chaser)) chaser.SetTarget(playerTarget);
         }
 
         private void OnEnemyDespawned(GameObject enemy)

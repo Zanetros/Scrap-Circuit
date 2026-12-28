@@ -120,12 +120,21 @@ namespace ScrapCircuit.UI
 
             if (_damageLabel != null)
             {
-                _damageLabel.text = $"{Mathf.RoundToInt(def.displayDamage)}{def.damageUnitLabel}";
+                if (def.displayDamage <= 0f && !Mathf.Approximately(def.moveSpeedMultiplier, 1f))
+                {
+                    _damageLabel.text = $"{def.moveSpeedMultiplier:0.##}x Speed";
+                }
+                else
+                {
+                    _damageLabel.text = $"{Mathf.RoundToInt(def.displayDamage)}{def.damageUnitLabel}";
+                }
             }
 
             if (_rangeLabel != null)
             {
-                _rangeLabel.text = def.GetRangeDisplayName();
+                _rangeLabel.text = def.allowedSlotCategory == ModuleSlotCategory.Feet
+                    ? "Feet (Passive)"
+                    : def.GetRangeDisplayName();
             }
 
             if (_iconElement != null)

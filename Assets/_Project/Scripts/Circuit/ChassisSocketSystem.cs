@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 namespace ScrapCircuit.Circuit
 {
     [DisallowMultipleComponent]
-    public sealed class ChassisSocketSystem : MonoBehaviour, IMassProvider
+    public sealed class ChassisSocketSystem : MonoBehaviour, IMassProvider, IMoveSpeedModifierProvider
     {
         [Header("Weapon Sockets")]
         [SerializeField] private Transform[] weaponSocketTransforms = new Transform[2];
@@ -36,10 +36,12 @@ namespace ScrapCircuit.Circuit
         private InputAction _runtimeFallbackFireLeft;
         private InputAction _runtimeFallbackFireRight;
         private float _totalAttachedMass;
+        private float _totalMoveSpeedMultiplier = 1f;
 
         public event Action<int, ModuleDefinition> ModuleEquipped;
 
         public float AdditionalMass => _totalAttachedMass;
+        public float MoveSpeedMultiplier => _totalMoveSpeedMultiplier;
         public int SocketCount => _socketTransforms != null
             ? _socketTransforms.Length
             : (weaponSocketTransforms != null ? weaponSocketTransforms.Length : 0);
@@ -266,7 +268,7 @@ namespace ScrapCircuit.Circuit
             instance.Initialize(definition, transform, weaponHitMask);
 
             _equippedModules[socketIndex] = instance;
-            RecalculateMass();
+            RecalculateStats();
 
             if (equipAudioSource != null && socketEquipClip != null)
             {
@@ -376,9 +378,10 @@ namespace ScrapCircuit.Circuit
             return socketTransform;
         }
 
-        private void RecalculateMass()
+        private void RecalculateStats()
         {
             float sum = 0f;
+            float speedMult = 1f;
             if (_equippedModules != null)
             {
                 for (int i = 0; i < _equippedModules.Length; i++)
@@ -387,11 +390,13 @@ namespace ScrapCircuit.Circuit
                     if (mod != null && mod.Definition != null)
                     {
                         sum += Mathf.Max(0f, mod.Definition.mass);
+                        speedMult *= Mathf.Max(0.1f, mod.Definition.moveSpeedMultiplier);
                     }
                 }
             }
 
             _totalAttachedMass = sum;
+            _totalMoveSpeedMultiplier = speedMult;
         }
 
         private bool IsFireLeftPressed()

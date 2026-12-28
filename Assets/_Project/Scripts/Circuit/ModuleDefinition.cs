@@ -48,6 +48,10 @@ namespace ScrapCircuit.Circuit
         [Min(0f)]
         public float mass = 4f;
 
+        [Header("Passive Bonuses")]
+        [Min(0.1f)]
+        public float moveSpeedMultiplier = 1f;
+
         [Header("Prefabs")]
         public WeaponModuleBase equippedPrefab;
         public ModulePickup pickupPrefab;

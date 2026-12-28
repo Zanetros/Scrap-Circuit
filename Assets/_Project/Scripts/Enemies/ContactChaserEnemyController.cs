@@ -1,0 +1,210 @@
+using ScrapCircuit.Core;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace ScrapCircuit.Enemies
+{
+    [DisallowMultipleComponent]
+    [RequireComponent(typeof(NavMeshAgent))]
+    public sealed class ContactChaserEnemyController : MonoBehaviour
+    {
+        public enum BehaviorState
+        {
+            Chasing,
+            RecoveryPause
+        }
+
+        [Header("Navigation")]
+        [SerializeField, Min(0.5f)] private float moveSpeed = 7.6f;
+        [SerializeField, Min(1f)] private float acceleration = 26f;
+        [SerializeField, Min(30f)] private float angularSpeed = 540f;
+        [SerializeField, Min(0.05f)] private float repathInterval = 0.1f;
+
+        [Header("Contact Attack")]
+        [SerializeField, Min(1f)] private float contactDamage = 15f;
+        [SerializeField, Min(0.2f)] private float contactRadius = 0.95f;
+        [SerializeField, Min(0.1f)] private float postContactPauseDuration = 1.25f;
+
+        [Header("References")]
+        [SerializeField] private Transform target;
+
+        private NavMeshAgent _agent;
+        private Collider _selfCollider;
+        private IDamageable _targetDamageable;
+        private BehaviorState _state = BehaviorState.Chasing;
+        private float _repathTimer;
+        private float _pauseTimer;
+
+        public BehaviorState CurrentState => _state;
+        public float PauseTimeRemaining => _state == BehaviorState.RecoveryPause ? Mathf.Max(0f, _pauseTimer) : 0f;
+        public float ContactDamage => contactDamage;
+        public float ContactRadius => contactRadius;
+        public float PostContactPauseDuration => postContactPauseDuration;
+
+        private void Awake()
+        {
+            _agent = GetComponent<NavMeshAgent>();
+            _selfCollider = GetComponent<Collider>();
+            ApplyAgentSettings();
+
+            if (target == null)
+            {
+                GameObject playerObj = GameObject.FindWithTag("Player");
+                if (playerObj != null)
+                {
+                    target = playerObj.transform;
+                }
+            }
+
+            CacheTargetReferences();
+        }
+
+        private void OnEnable()
+        {
+            if (_agent == null)
+            {
+                _agent = GetComponent<NavMeshAgent>();
+            }
+
+            if (_selfCollider == null)
+            {
+                _selfCollider = GetComponent<Collider>();
+            }
+
+            ApplyAgentSettings();
+            CacheTargetReferences();
+            _state = BehaviorState.Chasing;
+            _repathTimer = 0f;
+            _pauseTimer = 0f;
+        }
+
+        public void SetTarget(Transform newTarget)
+        {
+            target = newTarget;
+            CacheTargetReferences();
+        }
+
+        private void Update()
+        {
+            Tick(Time.deltaTime);
+        }
+
+        public void Tick(float deltaTime)
+        {
+            if (target == null || deltaTime <= 0f)
+            {
+                return;
+            }
+
+            if (_targetDamageable == null)
+            {
+                CacheTargetReferences();
+            }
+
+            if (_targetDamageable != null && _targetDamageable.IsDead)
+            {
+                StopAgent();
+                return;
+            }
+
+            if (_state == BehaviorState.RecoveryPause)
+            {
+                StopAgent();
+                _pauseTimer -= deltaTime;
+                if (_pauseTimer <= 0f)
+                {
+                    _state = BehaviorState.Chasing;
+                    _pauseTimer = 0f;
+                    _repathTimer = 0f;
+                }
+
+                return;
+            }
+
+            Vector3 toTarget = target.position - transform.position;
+            toTarget.y = 0f;
+            if (toTarget.sqrMagnitude <= contactRadius * contactRadius)
+            {
+                _targetDamageable?.TakeDamage(contactDamage);
+                _state = BehaviorState.RecoveryPause;
+                _pauseTimer = postContactPauseDuration;
+                StopAgent();
+                return;
+            }
+
+            if (_agent != null && _agent.isOnNavMesh)
+            {
+                _agent.isStopped = false;
+                _repathTimer -= deltaTime;
+                if (_repathTimer <= 0f)
+                {
+                    _agent.SetDestination(target.position);
+                    _repathTimer = repathInterval;
+                }
+            }
+        }
+
+        private void CacheTargetReferences()
+        {
+            _targetDamageable = target != null ? target.GetComponent<IDamageable>() : null;
+            IgnoreTargetCollisions();
+        }
+
+        private void IgnoreTargetCollisions()
+        {
+            if (target == null)
+            {
+                return;
+            }
+
+            if (_selfCollider == null)
+            {
+                _selfCollider = GetComponent<Collider>();
+            }
+
+            if (_selfCollider == null)
+            {
+                return;
+            }
+
+            Collider[] targetColliders = target.GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < targetColliders.Length; i++)
+            {
+                Collider targetCol = targetColliders[i];
+                if (targetCol != null && targetCol != _selfCollider)
+                {
+                    Physics.IgnoreCollision(_selfCollider, targetCol, true);
+                }
+            }
+        }
+
+        private void ApplyAgentSettings()
+        {
+            if (_agent == null)
+            {
+                return;
+            }
+
+            _agent.speed = moveSpeed;
+            _agent.acceleration = acceleration;
+            _agent.angularSpeed = angularSpeed;
+            _agent.stoppingDistance = Mathf.Max(0.1f, contactRadius * 0.9f);
+            _agent.autoBraking = false;
+        }
+
+        private void StopAgent()
+        {
+            if (_agent == null || !_agent.isOnNavMesh)
+            {
+                return;
+            }
+
+            _agent.isStopped = true;
+            _agent.velocity = Vector3.zero;
+            if (_agent.hasPath)
+            {
+                _agent.ResetPath();
+            }
+        }
+    }
+}

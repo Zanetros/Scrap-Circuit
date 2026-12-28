@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c69a6154ef145846b5dfb8741b553d6, type: 3}
+  m_Name: Module_SpeedBoots
+  m_EditorClassIdentifier: ScrapCircuit.Circuit::ScrapCircuit.Circuit.ModuleDefinition
+  moduleId: speed_boots
+  displayName: Boost Treads
+  icon: {fileID: 0}
+  allowedSlotCategory: 2
+  displayDamage: 0
+  damageUnitLabel: 
+  rangeCategory: 0
+  mass: 0
+  moveSpeedMultiplier: 1.25
+  equippedPrefab: {fileID: 500003, guid: d5f93b20c8145067b923e04f7d65c812, type: 3}
+  pickupPrefab: {fileID: 600004, guid: e6a04c31d9256178ca34f1508e76d923, type: 3}
