@@ -85,6 +85,18 @@ namespace ScrapCircuit.UI
                     return "RIGHT";
                 }
 
+                if (rawDisplayName.IndexOf("Back", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return "BACK";
+                }
+
+                if (rawDisplayName.IndexOf("Feet", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    rawDisplayName.IndexOf("Foot", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    rawDisplayName.IndexOf("Leg", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return "FEET";
+                }
+
                 return rawDisplayName.Trim().ToUpperInvariant();
             }
 

@@ -79,7 +79,7 @@ namespace ScrapCircuit.UI
             }
 
             _overlay?.RemoveFromClassList("victory-overlay--hidden");
-            _playAgainButton?.Focus();
+            MenuFocusUtility.ApplyInitialFocus(_playAgainButton, _overlay);
         }
 
         private void OnPlayAgainClicked()

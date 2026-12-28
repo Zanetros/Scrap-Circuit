@@ -6,11 +6,13 @@ namespace ScrapCircuit.Tests.EditMode
     public sealed class PlayerModulesHudTests
     {
         [Test]
-        public void FormatSocketShortLabel_MapsLeftAndRightSockets()
+        public void FormatSocketShortLabel_MapsLeftRightBackAndFeetSockets()
         {
             Assert.AreEqual("LEFT", PlayerModulesHudController.FormatSocketShortLabel("Left Socket", 0));
             Assert.AreEqual("RIGHT", PlayerModulesHudController.FormatSocketShortLabel("Right Socket", 1));
             Assert.AreEqual("LEFT", PlayerModulesHudController.FormatSocketShortLabel("WeaponSocket_Left", 0));
+            Assert.AreEqual("BACK", PlayerModulesHudController.FormatSocketShortLabel("Back Socket", 2));
+            Assert.AreEqual("FEET", PlayerModulesHudController.FormatSocketShortLabel("Feet Socket", 3));
         }
 
         [Test]

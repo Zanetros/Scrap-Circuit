@@ -142,7 +142,7 @@ namespace ScrapCircuit.UI
                 _overlay.style.display = DisplayStyle.Flex;
             }
 
-            _restartButton?.Focus();
+            MenuFocusUtility.ApplyInitialFocus(_restartButton, _overlay);
         }
 
         private void OnRestartClicked()

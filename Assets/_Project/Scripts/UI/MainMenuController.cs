@@ -61,13 +61,14 @@ namespace ScrapCircuit.UI
             if (_playButton != null)
             {
                 _playButton.clicked += OnPlayClicked;
-                _playButton.Focus();
             }
 
             if (_quitButton != null)
             {
                 _quitButton.clicked += OnQuitClicked;
             }
+
+            MenuFocusUtility.ApplyInitialFocus(_playButton, root);
         }
 
         private void OnDisable()

@@ -16,7 +16,7 @@
         <ui:VisualElement name="modules-panel" class="modules-panel" picking-mode="Ignore">
             <ui:VisualElement class="modules-header" picking-mode="Ignore">
                 <ui:Label name="modules-title" text="MODULES" class="modules-title" picking-mode="Ignore" />
-                <ui:Label name="modules-count" text="0 / 2" class="modules-count" picking-mode="Ignore" />
+                <ui:Label name="modules-count" text="0 / 4" class="modules-count" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="modules-slots-row" class="modules-slots-row" picking-mode="Ignore" />
         </ui:VisualElement>

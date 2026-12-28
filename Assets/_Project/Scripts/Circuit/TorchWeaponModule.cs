@@ -12,7 +12,7 @@ namespace ScrapCircuit.Circuit
         [SerializeField] private AudioSource flameLoopAudio;
 
         [Header("Torch Stats")]
-        [SerializeField, Min(1f)] private float damagePerSecond = 25f;
+        [SerializeField, Min(1f)] private float damagePerSecond = 40f;
         [SerializeField, Min(0.05f)] private float damageTickInterval = 0.2f;
         [SerializeField, Min(0.5f)] private float flameLength = 2.6f;
         [SerializeField, Range(5f, 45f)] private float flameConeHalfAngle = 16f;

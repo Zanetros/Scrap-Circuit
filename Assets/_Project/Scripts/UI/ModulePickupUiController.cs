@@ -108,7 +108,7 @@ namespace ScrapCircuit.UI
 
             Time.timeScale = 0f;
             AudioListener.pause = true;
-            _yesButton?.Focus();
+            MenuFocusUtility.ApplyInitialFocus(_yesButton, _overlay);
         }
 
         private void PopulateModuleInfo(ModuleDefinition def)
@@ -140,7 +140,7 @@ namespace ScrapCircuit.UI
         {
             _confirmSection?.RemoveFromClassList("action-section--hidden");
             _socketSection?.AddToClassList("action-section--hidden");
-            _yesButton?.Focus();
+            MenuFocusUtility.ApplyInitialFocus(_yesButton, _overlay);
         }
 
         private void ShowSocketSelectionStep()
@@ -164,6 +164,12 @@ namespace ScrapCircuit.UI
             for (int i = 0; i < socketCount; i++)
             {
                 int socketIndex = i;
+                if (_activePickup != null &&
+                    !_activeSockets.CanEquipInSocket(socketIndex, _activePickup.Definition))
+                {
+                    continue;
+                }
+
                 string socketName = _activeSockets.GetSocketDisplayName(socketIndex);
                 ModuleDefinition equipped = _activeSockets.GetEquippedDefinition(socketIndex);
 
@@ -210,7 +216,7 @@ namespace ScrapCircuit.UI
                 }
             }
 
-            firstButton?.Focus();
+            MenuFocusUtility.ApplyInitialFocus(firstButton, _overlay);
         }
 
         private void OnYesClicked()

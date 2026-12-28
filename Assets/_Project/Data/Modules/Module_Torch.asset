@@ -15,7 +15,7 @@ MonoBehaviour:
   moduleId: torch_welder
   displayName: Cutting Torch
   icon: {fileID: 190574183167641529, guid: 6de04f21e9cbcab43a2011129b5bd18d, type: 3}
-  displayDamage: 25
+  displayDamage: 40
   damageUnitLabel: /s
   rangeCategory: 0
   mass: 4

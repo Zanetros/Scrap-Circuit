@@ -8,6 +8,7 @@
         "ScrapCircuit.Combat",
         "ScrapCircuit.Circuit",
         "ScrapCircuit.Enemies",
+        "ScrapCircuit.Arena",
         "ScrapCircuit.Character",
         "ScrapCircuit.UI"
     ],

@@ -4896,7 +4896,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ScrapCircuit.Circuit::ScrapCircuit.Circuit.TorchWeaponModule
   flameParticles: {fileID: 5628491817301998336}
   flameLoopAudio: {fileID: 4223645118423510353}
-  damagePerSecond: 25
+  damagePerSecond: 40
   damageTickInterval: 0.2
   flameLength: 5.7
   flameConeHalfAngle: 16

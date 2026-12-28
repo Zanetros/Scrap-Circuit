@@ -163,7 +163,7 @@ namespace ScrapCircuit.UI
 
             SyncSlidersFromSettings();
             _overlay?.RemoveFromClassList("pause-overlay--hidden");
-            _resumeButton?.Focus();
+            MenuFocusUtility.ApplyInitialFocus(_resumeButton, _overlay);
         }
 
         public void Resume()

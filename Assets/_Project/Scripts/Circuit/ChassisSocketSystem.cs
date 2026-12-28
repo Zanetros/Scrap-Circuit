@@ -5,17 +5,17 @@ using UnityEngine.InputSystem;
 
 namespace ScrapCircuit.Circuit
 {
-    public enum SocketFireChannel
-    {
-        Left = 0,
-        Right = 1
-    }
-
     [DisallowMultipleComponent]
     public sealed class ChassisSocketSystem : MonoBehaviour, IMassProvider
     {
         [Header("Weapon Sockets")]
         [SerializeField] private Transform[] weaponSocketTransforms = new Transform[2];
+
+        [Header("Passive Sockets")]
+        [SerializeField] private Transform backSocketTransform;
+        [SerializeField] private Transform feetSocketTransform;
+        [SerializeField] private Vector3 backSocketLocalOffset = new Vector3(0f, 1.0f, -0.45f);
+        [SerializeField] private Vector3 feetSocketLocalOffset = new Vector3(0f, 0.1f, 0f);
 
         [Header("Combat Input")]
         [Tooltip("Optional override for Left Socket fire. Leave empty for Left Mouse / Gamepad LB fallback.")]
@@ -30,6 +30,7 @@ namespace ScrapCircuit.Circuit
         [SerializeField] private AudioClip socketEquipClip;
         [SerializeField, Range(0f, 1f)] private float equipVolume = 0.8f;
 
+        private Transform[] _socketTransforms;
         private WeaponModuleBase[] _equippedModules;
         private IAimProvider _aimProvider;
         private InputAction _runtimeFallbackFireLeft;
@@ -39,7 +40,9 @@ namespace ScrapCircuit.Circuit
         public event Action<int, ModuleDefinition> ModuleEquipped;
 
         public float AdditionalMass => _totalAttachedMass;
-        public int SocketCount => weaponSocketTransforms != null ? weaponSocketTransforms.Length : 0;
+        public int SocketCount => _socketTransforms != null
+            ? _socketTransforms.Length
+            : (weaponSocketTransforms != null ? weaponSocketTransforms.Length : 0);
 
         public int EquippedCount
         {
@@ -59,8 +62,6 @@ namespace ScrapCircuit.Circuit
 
         private void Awake()
         {
-            int count = weaponSocketTransforms != null ? weaponSocketTransforms.Length : 0;
-            _equippedModules = new WeaponModuleBase[count];
             _aimProvider = GetComponent<IAimProvider>();
 
             if (equipAudioSource == null)
@@ -73,6 +74,9 @@ namespace ScrapCircuit.Circuit
                 Transform visualRoot = transform.Find("VisualRoot");
                 aimReference = visualRoot != null ? visualRoot : transform;
             }
+
+            InitializeSocketTransforms();
+            _equippedModules = new WeaponModuleBase[_socketTransforms.Length];
         }
 
         private void OnEnable()
@@ -161,42 +165,43 @@ namespace ScrapCircuit.Circuit
                 if (module != null)
                 {
                     SocketFireChannel channel = GetSocketFireChannel(i);
-                    bool isTriggerHeld = channel == SocketFireChannel.Left
-                        ? isLeftTriggerHeld
-                        : isRightTriggerHeld;
+                    bool isTriggerHeld = channel == SocketFireChannel.Passive ||
+                                         (channel == SocketFireChannel.Left ? isLeftTriggerHeld : isRightTriggerHeld);
                     module.TickWeapon(isTriggerHeld, aimDir, aimWorldPoint, dt);
                 }
             }
         }
 
+        public static ChassisSocketType ResolveSocketType(string socketTransformName, int socketIndex)
+        {
+            return ChassisSocketRules.ResolveSocketType(socketTransformName, socketIndex);
+        }
+
         public static SocketFireChannel ResolveSocketFireChannel(string socketTransformName, int socketIndex)
         {
-            if (!string.IsNullOrWhiteSpace(socketTransformName))
-            {
-                if (socketTransformName.IndexOf("Left", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    return SocketFireChannel.Left;
-                }
+            return ChassisSocketRules.ResolveSocketFireChannel(socketTransformName, socketIndex);
+        }
 
-                if (socketTransformName.IndexOf("Right", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    return SocketFireChannel.Right;
-                }
-            }
-
-            return socketIndex % 2 == 0 ? SocketFireChannel.Left : SocketFireChannel.Right;
+        public ChassisSocketType GetSocketType(int socketIndex)
+        {
+            Transform socket = GetSocketTransform(socketIndex);
+            return ResolveSocketType(socket != null ? socket.name : null, socketIndex);
         }
 
         public SocketFireChannel GetSocketFireChannel(int socketIndex)
         {
-            string rawName = (weaponSocketTransforms != null &&
-                              socketIndex >= 0 &&
-                              socketIndex < weaponSocketTransforms.Length &&
-                              weaponSocketTransforms[socketIndex] != null)
-                ? weaponSocketTransforms[socketIndex].name
-                : null;
+            Transform socket = GetSocketTransform(socketIndex);
+            return ResolveSocketFireChannel(socket != null ? socket.name : null, socketIndex);
+        }
 
-            return ResolveSocketFireChannel(rawName, socketIndex);
+        public bool CanEquipInSocket(int socketIndex, ModuleDefinition definition)
+        {
+            if (definition == null || GetSocketTransform(socketIndex) == null)
+            {
+                return false;
+            }
+
+            return definition.CanEquipInSocket(GetSocketType(socketIndex));
         }
 
         public ModuleDefinition GetEquippedDefinition(int socketIndex)
@@ -212,23 +217,15 @@ namespace ScrapCircuit.Circuit
 
         public string GetSocketDisplayName(int socketIndex)
         {
-            if (weaponSocketTransforms != null &&
-                socketIndex >= 0 &&
-                socketIndex < weaponSocketTransforms.Length &&
-                weaponSocketTransforms[socketIndex] != null)
-            {
-                string raw = weaponSocketTransforms[socketIndex].name;
-                if (raw.Contains("Left")) return "Left Socket";
-                if (raw.Contains("Right")) return "Right Socket";
-                return raw;
-            }
-
-            return $"Socket {socketIndex + 1}";
+            Transform socket = GetSocketTransform(socketIndex);
+            return socket != null
+                ? ChassisSocketRules.GetDisplayName(socket.name, socketIndex)
+                : $"Socket {socketIndex + 1}";
         }
 
         public bool TryEquipModule(ModuleDefinition definition)
         {
-            int socketIndex = FindFirstFreeSocketIndex();
+            int socketIndex = FindFirstFreeSocketIndex(definition);
             return socketIndex >= 0 && EquipModuleAtSocket(socketIndex, definition);
         }
 
@@ -244,7 +241,12 @@ namespace ScrapCircuit.Circuit
                 return false;
             }
 
-            Transform socketTransform = weaponSocketTransforms[socketIndex];
+            if (!CanEquipInSocket(socketIndex, definition))
+            {
+                return false;
+            }
+
+            Transform socketTransform = GetSocketTransform(socketIndex);
             if (socketTransform == null)
             {
                 return false;
@@ -276,7 +278,7 @@ namespace ScrapCircuit.Circuit
             return true;
         }
 
-        public int FindFirstFreeSocketIndex()
+        public int FindFirstFreeSocketIndex(ModuleDefinition definition = null)
         {
             if (_equippedModules == null)
             {
@@ -285,13 +287,93 @@ namespace ScrapCircuit.Circuit
 
             for (int i = 0; i < _equippedModules.Length; i++)
             {
-                if (_equippedModules[i] == null)
+                if (_equippedModules[i] != null)
+                {
+                    continue;
+                }
+
+                if (definition == null || CanEquipInSocket(i, definition))
                 {
                     return i;
                 }
             }
 
             return -1;
+        }
+
+        private Transform GetSocketTransform(int socketIndex)
+        {
+            Transform[] activeSockets = _socketTransforms ?? weaponSocketTransforms;
+            if (activeSockets == null || socketIndex < 0 || socketIndex >= activeSockets.Length)
+            {
+                return null;
+            }
+
+            return activeSockets[socketIndex];
+        }
+
+        private void InitializeSocketTransforms()
+        {
+            Transform socketParent = aimReference != null ? aimReference : transform;
+            var resolved = new System.Collections.Generic.List<Transform>(4);
+
+            bool hasBack = false;
+            bool hasFeet = false;
+
+            if (weaponSocketTransforms != null)
+            {
+                for (int i = 0; i < weaponSocketTransforms.Length; i++)
+                {
+                    Transform socket = weaponSocketTransforms[i];
+                    if (socket == null)
+                    {
+                        continue;
+                    }
+
+                    resolved.Add(socket);
+                    ChassisSocketType type = ResolveSocketType(socket.name, i);
+                    if (type == ChassisSocketType.Back) hasBack = true;
+                    if (type == ChassisSocketType.Feet) hasFeet = true;
+                }
+            }
+
+            if (!hasBack)
+            {
+                if (backSocketTransform == null)
+                {
+                    backSocketTransform = EnsureChildSocket(socketParent, "ModuleSocket_Back", backSocketLocalOffset);
+                }
+
+                resolved.Add(backSocketTransform);
+            }
+
+            if (!hasFeet)
+            {
+                if (feetSocketTransform == null)
+                {
+                    feetSocketTransform = EnsureChildSocket(socketParent, "ModuleSocket_Feet", feetSocketLocalOffset);
+                }
+
+                resolved.Add(feetSocketTransform);
+            }
+
+            _socketTransforms = resolved.ToArray();
+        }
+
+        private static Transform EnsureChildSocket(Transform parent, string socketName, Vector3 localOffset)
+        {
+            Transform existing = parent.Find(socketName);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            GameObject socketObject = new GameObject(socketName);
+            Transform socketTransform = socketObject.transform;
+            socketTransform.SetParent(parent, false);
+            socketTransform.localPosition = localOffset;
+            socketTransform.localRotation = Quaternion.identity;
+            return socketTransform;
         }
 
         private void RecalculateMass()

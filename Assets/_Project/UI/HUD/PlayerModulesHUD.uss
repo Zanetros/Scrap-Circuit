@@ -40,7 +40,7 @@
 }
 
 .module-slot {
-    width: 110px;
+    width: 96px;
     padding: 7px 6px 6px 6px;
     margin-right: 8px;
     background-color: rgba(30, 41, 59, 0.92);

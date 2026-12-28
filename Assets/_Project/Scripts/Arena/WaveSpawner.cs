@@ -10,12 +10,29 @@ namespace ScrapCircuit.Arena
     [DisallowMultipleComponent]
     public sealed class WaveSpawner : MonoBehaviour
     {
+        private struct PendingEnemySpawn
+        {
+            public GameObject Enemy;
+            public Vector3 Position;
+            public Quaternion Rotation;
+            public EnemySpawnIndicator Indicator;
+            public float Elapsed;
+            public float Duration;
+        }
+
         [Header("Wave Progression")]
         [SerializeField, Min(1)] private int maxWaves = 10;
         [SerializeField, Min(1)] private int startingEnemies = 4;
         [SerializeField, Min(0)] private int enemiesPerWaveIncrease = 1;
-        [SerializeField, Min(0f)] private float delayBetweenWaves = 2f;
+        [SerializeField, Min(0f)] private float waveIntervalSeconds = 4f;
         [SerializeField, Min(0f)] private float victoryDelay = 2f;
+
+        [Header("Spawn Telegraph")]
+        [SerializeField, Min(0f)] private float spawnTelegraphDuration = 1.25f;
+        [SerializeField, Min(0.2f)] private float spawnIndicatorRadius = 1.05f;
+        [SerializeField, Min(0.005f)] private float spawnIndicatorGroundOffset = 0.04f;
+        [SerializeField] private Color spawnIndicatorRingColor = new Color(1f, 0.28f, 0.14f, 0.92f);
+        [SerializeField] private Color spawnIndicatorFillColor = new Color(1f, 0.25f, 0.12f, 0.28f);
 
         [Header("Enemies & Spawns")]
         [SerializeField] private GameObject[] enemyPrefabs;
@@ -24,6 +41,8 @@ namespace ScrapCircuit.Arena
         [SerializeField] private Transform playerTarget;
 
         private Stack<GameObject>[] _poolsByType;
+        private EnemySpawnIndicatorPool _indicatorPool;
+        private readonly List<PendingEnemySpawn> _pendingSpawns = new List<PendingEnemySpawn>(32);
         private int[] _shuffledSpawnIndices;
         private readonly Dictionary<int, int> _instanceToTypeIndex = new Dictionary<int, int>(64);
 
@@ -41,7 +60,12 @@ namespace ScrapCircuit.Arena
         public int CurrentWave => _currentWave;
         public int MaxWaves => maxWaves;
         public int AliveCount => _aliveCount;
+        public int PendingSpawnCount => _pendingSpawns.Count;
         public bool AllWavesCompleted => _allWavesCompleted;
+        public float DelayBetweenWaves => waveIntervalSeconds;
+        public float SpawnTelegraphDuration => spawnTelegraphDuration;
+        public bool IsWaitingForNextWave => _waitingForNextWave;
+        public float NextWaveTimeRemaining => _waitingForNextWave ? Mathf.Max(0f, _nextWaveTimer) : 0f;
 
         private void Awake()
         {
@@ -65,14 +89,21 @@ namespace ScrapCircuit.Arena
 
         private void Update()
         {
-            if (_allWavesCompleted)
+            Tick(Time.deltaTime);
+        }
+
+        public void Tick(float deltaTime)
+        {
+            if (_allWavesCompleted || deltaTime <= 0f)
             {
                 return;
             }
 
+            TickPendingSpawns(deltaTime);
+
             if (_waitingForVictory)
             {
-                _victoryTimer -= Time.deltaTime;
+                _victoryTimer -= deltaTime;
                 if (_victoryTimer <= 0f)
                 {
                     CompleteAllWaves();
@@ -86,7 +117,7 @@ namespace ScrapCircuit.Arena
                 return;
             }
 
-            _nextWaveTimer -= Time.deltaTime;
+            _nextWaveTimer -= deltaTime;
             if (_nextWaveTimer <= 0f)
             {
                 _waitingForNextWave = false;
@@ -138,6 +169,14 @@ namespace ScrapCircuit.Arena
                     stack.Push(instance);
                 }
             }
+
+            _indicatorPool ??= new EnemySpawnIndicatorPool(transform);
+            _indicatorPool.Prewarm(
+                maxWaveEnemies,
+                spawnIndicatorRadius,
+                spawnIndicatorGroundOffset,
+                spawnIndicatorRingColor,
+                spawnIndicatorFillColor);
         }
 
         private void SpawnNextWave()
@@ -188,27 +227,88 @@ namespace ScrapCircuit.Arena
                     desiredPos = navHit.position;
                 }
 
-                enemy.transform.SetPositionAndRotation(desiredPos, spawnPoint.rotation);
-
-                PooledDespawnOnDeath despawn = enemy.GetComponent<PooledDespawnOnDeath>();
-                if (despawn != null)
+                if (spawnTelegraphDuration > 0f)
                 {
-                    despawn.PrepareForReuse();
+                    _indicatorPool ??= new EnemySpawnIndicatorPool(transform);
+                    EnemySpawnIndicator indicator = _indicatorPool.Acquire(
+                        spawnIndicatorRadius,
+                        spawnIndicatorGroundOffset,
+                        spawnIndicatorRingColor,
+                        spawnIndicatorFillColor);
+                    indicator.Show(desiredPos);
+                    _pendingSpawns.Add(new PendingEnemySpawn
+                    {
+                        Enemy = enemy,
+                        Position = desiredPos,
+                        Rotation = spawnPoint.rotation,
+                        Indicator = indicator,
+                        Elapsed = 0f,
+                        Duration = spawnTelegraphDuration
+                    });
                 }
-
-                AssignTarget(enemy);
-                enemy.SetActive(true);
-
-                NavMeshAgent agent = enemy.GetComponent<NavMeshAgent>();
-                if (agent != null && agent.enabled)
+                else
                 {
-                    agent.Warp(desiredPos);
+                    ActivateSpawnedEnemy(enemy, desiredPos, spawnPoint.rotation);
                 }
-
-                _aliveCount++;
             }
 
             WaveStarted?.Invoke(_currentWave, maxWaves);
+        }
+
+        private void TickPendingSpawns(float deltaTime)
+        {
+            for (int i = _pendingSpawns.Count - 1; i >= 0; i--)
+            {
+                PendingEnemySpawn pending = _pendingSpawns[i];
+                pending.Elapsed += deltaTime;
+
+                float progress = pending.Duration > 0f
+                    ? Mathf.Clamp01(pending.Elapsed / pending.Duration)
+                    : 1f;
+
+                if (pending.Indicator != null)
+                {
+                    pending.Indicator.SetProgress(progress);
+                }
+
+                if (pending.Elapsed >= pending.Duration)
+                {
+                    _indicatorPool?.Release(pending.Indicator);
+                    _pendingSpawns.RemoveAt(i);
+                    ActivateSpawnedEnemy(pending.Enemy, pending.Position, pending.Rotation);
+                }
+                else
+                {
+                    _pendingSpawns[i] = pending;
+                }
+            }
+        }
+
+        private void ActivateSpawnedEnemy(GameObject enemy, Vector3 position, Quaternion rotation)
+        {
+            if (enemy == null)
+            {
+                return;
+            }
+
+            enemy.transform.SetPositionAndRotation(position, rotation);
+
+            PooledDespawnOnDeath despawn = enemy.GetComponent<PooledDespawnOnDeath>();
+            if (despawn != null)
+            {
+                despawn.PrepareForReuse();
+            }
+
+            AssignTarget(enemy);
+            enemy.SetActive(true);
+
+            NavMeshAgent agent = enemy.GetComponent<NavMeshAgent>();
+            if (agent != null && agent.enabled)
+            {
+                agent.Warp(position);
+            }
+
+            _aliveCount++;
         }
 
         private void InitializeSpawnOrderBuffer()
@@ -303,7 +403,7 @@ namespace ScrapCircuit.Arena
             }
 
             _aliveCount = Mathf.Max(0, _aliveCount - 1);
-            if (_aliveCount == 0)
+            if (_aliveCount == 0 && _pendingSpawns.Count == 0)
             {
                 if (_currentWave >= maxWaves)
                 {
@@ -324,7 +424,7 @@ namespace ScrapCircuit.Arena
                 else if (!_waitingForNextWave)
                 {
                     _waitingForNextWave = true;
-                    _nextWaveTimer = delayBetweenWaves;
+                    _nextWaveTimer = waveIntervalSeconds;
                 }
             }
         }
