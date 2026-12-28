@@ -51,6 +51,10 @@ namespace ScrapCircuit.Circuit
         [Header("Passive Bonuses")]
         [Min(0.1f)]
         public float moveSpeedMultiplier = 1f;
+        [Min(0.1f)]
+        public float dashCooldownMultiplier = 1f;
+        [Min(0.1f)]
+        public float dashDurationMultiplier = 1f;
 
         [Header("Prefabs")]
         public WeaponModuleBase equippedPrefab;

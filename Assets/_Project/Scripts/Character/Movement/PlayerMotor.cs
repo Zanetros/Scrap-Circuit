@@ -36,6 +36,7 @@ namespace ScrapCircuit.Character
         private CharacterController _controller;
         private IMassProvider _massProvider;
         private IMoveSpeedModifierProvider _moveSpeedModifierProvider;
+        private IDashModifierProvider _dashModifierProvider;
         private InputAction _runtimeFallbackMove;
         private InputAction _runtimeFallbackDash;
 
@@ -56,12 +57,15 @@ namespace ScrapCircuit.Character
         public float DashCooldownRemaining => Mathf.Max(0f, _dashCooldownTimer);
         public float TotalMass => GetBaseMass() + GetAdditionalMass();
         public float EffectiveMoveSpeed => ComputeEffectiveMoveSpeed();
+        public float EffectiveDashDuration => ComputeEffectiveDashDuration();
+        public float EffectiveDashCooldown => ComputeEffectiveDashCooldown();
 
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
             _massProvider = GetComponent<IMassProvider>();
             _moveSpeedModifierProvider = GetComponent<IMoveSpeedModifierProvider>();
+            _dashModifierProvider = GetComponent<IDashModifierProvider>();
 
             if (visualRoot == null)
             {
@@ -230,14 +234,11 @@ namespace ScrapCircuit.Character
 
             float massRatio = GetMassRatio();
             float baseDashSpeed = config != null ? config.dashSpeed : 20f;
-            float dashDuration = config != null ? config.dashDuration : 0.16f;
-            float baseCooldown = config != null ? config.dashCooldown : 0.75f;
             float dashSpeedExp = config != null ? config.massDashSpeedExponent : 0.30f;
-            float dashCdExp = config != null ? config.massDashCooldownExponent : 0.25f;
 
             _activeDashSpeed = baseDashSpeed / Mathf.Pow(massRatio, dashSpeedExp);
-            _dashTimer = dashDuration;
-            _dashCooldownTimer = baseCooldown * Mathf.Pow(massRatio, dashCdExp);
+            _dashTimer = ComputeEffectiveDashDuration();
+            _dashCooldownTimer = ComputeEffectiveDashCooldown();
             _dashBufferTimer = 0f;
             _isDashing = true;
 
@@ -298,6 +299,25 @@ namespace ScrapCircuit.Character
                 ? Mathf.Max(0.1f, _moveSpeedModifierProvider.MoveSpeedMultiplier)
                 : 1f;
             return baseSpeed * massMultiplier * passiveMultiplier;
+        }
+
+        private float ComputeEffectiveDashDuration()
+        {
+            float baseDuration = config != null ? config.dashDuration : 0.16f;
+            float durationMult = _dashModifierProvider != null
+                ? Mathf.Max(0.1f, _dashModifierProvider.DashDurationMultiplier)
+                : 1f;
+            return baseDuration * durationMult;
+        }
+
+        private float ComputeEffectiveDashCooldown()
+        {
+            float baseCooldown = config != null ? config.dashCooldown : 0.75f;
+            float dashCdExp = config != null ? config.massDashCooldownExponent : 0.25f;
+            float cooldownMult = _dashModifierProvider != null
+                ? Mathf.Max(0.1f, _dashModifierProvider.DashCooldownMultiplier)
+                : 1f;
+            return baseCooldown * Mathf.Pow(GetMassRatio(), dashCdExp) * cooldownMult;
         }
 
         private Vector2 ReadMoveInput()

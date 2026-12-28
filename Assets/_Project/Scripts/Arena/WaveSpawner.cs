@@ -37,11 +37,12 @@ namespace ScrapCircuit.Arena
         [Header("Enemies & Spawns")]
         [SerializeField] private GameObject[] enemyPrefabs;
         [SerializeField] private float[] enemySpawnWeights;
-        [SerializeField, Min(0.05f)] private float contactChaserSpawnWeight = 0.35f;
+        [SerializeField, Min(0.05f)] private float contactChaserSpawnWeight = 0.5f;
+        [SerializeField, Min(0.05f)] private float jetpackEnemySpawnWeight = 0.65f;
         [SerializeField] private Transform[] spawnPoints;
         [SerializeField, Min(0f)] private float spawnJitterRadius = 2.0f;
         [SerializeField] private Transform playerTarget;
-        [SerializeField, HideInInspector] private bool scrapOrbAutoAdded;
+        [SerializeField, HideInInspector] private int wavePoolSyncVersion;
 
         private Stack<GameObject>[] _poolsByType;
         private float[] _resolvedWeights;
@@ -85,12 +86,17 @@ namespace ScrapCircuit.Arena
         }
 
 #if UNITY_EDITOR
-        private void OnValidate()
+        private const int CurrentWavePoolSyncVersion = 2;
+
+        private void OnValidate() => SyncEditorWavePoolIfNeeded();
+
+        internal void SyncEditorWavePoolIfNeeded()
         {
-            if (scrapOrbAutoAdded) return;
-            if (WaveSpawnSelection.TryAutoRegisterScrapOrb(ref enemyPrefabs, ref enemySpawnWeights, contactChaserSpawnWeight))
+            if (wavePoolSyncVersion >= CurrentWavePoolSyncVersion) return;
+            contactChaserSpawnWeight = 0.5f;
+            if (WaveSpawnSelection.TryAutoRegisterNewEnemies(ref enemyPrefabs, ref enemySpawnWeights, contactChaserSpawnWeight, jetpackEnemySpawnWeight, forceSyncSpecialWeights: true))
             {
-                scrapOrbAutoAdded = true;
+                wavePoolSyncVersion = CurrentWavePoolSyncVersion;
                 UnityEditor.EditorUtility.SetDirty(this);
             }
         }
@@ -157,7 +163,8 @@ namespace ScrapCircuit.Arena
                     enemyPrefabs,
                     enemySpawnWeights,
                     typeIdx,
-                    contactChaserSpawnWeight);
+                    contactChaserSpawnWeight,
+                    jetpackEnemySpawnWeight);
                 Stack<GameObject> stack = new Stack<GameObject>(maxWaveEnemies);
                 _poolsByType[typeIdx] = stack;
 
@@ -308,49 +315,28 @@ namespace ScrapCircuit.Arena
 
             enemy.transform.SetPositionAndRotation(position, rotation);
 
-            PooledDespawnOnDeath despawn = enemy.GetComponent<PooledDespawnOnDeath>();
-            if (despawn != null)
-            {
-                despawn.PrepareForReuse();
-            }
+            if (enemy.TryGetComponent(out PooledDespawnOnDeath despawn)) despawn.PrepareForReuse();
 
             AssignTarget(enemy);
             enemy.SetActive(true);
 
-            NavMeshAgent agent = enemy.GetComponent<NavMeshAgent>();
-            if (agent != null && agent.enabled)
-            {
-                agent.Warp(position);
-            }
+            if (enemy.TryGetComponent(out NavMeshAgent agent) && agent.enabled) agent.Warp(position);
 
             _aliveCount++;
         }
 
         private void InitializeSpawnOrderBuffer()
         {
-            if (spawnPoints == null || spawnPoints.Length == 0)
-            {
-                return;
-            }
+            if (spawnPoints == null || spawnPoints.Length == 0) return;
 
             _shuffledSpawnIndices = new int[spawnPoints.Length];
-            for (int i = 0; i < _shuffledSpawnIndices.Length; i++)
-            {
-                _shuffledSpawnIndices[i] = i;
-            }
+            for (int i = 0; i < _shuffledSpawnIndices.Length; i++) _shuffledSpawnIndices[i] = i;
         }
 
         private void ShuffleSpawnIndices()
         {
-            if (_shuffledSpawnIndices == null || _shuffledSpawnIndices.Length != spawnPoints.Length)
-            {
-                InitializeSpawnOrderBuffer();
-            }
-
-            if (_shuffledSpawnIndices == null)
-            {
-                return;
-            }
+            if (_shuffledSpawnIndices == null || _shuffledSpawnIndices.Length != spawnPoints.Length) InitializeSpawnOrderBuffer();
+            if (_shuffledSpawnIndices == null) return;
 
             for (int i = _shuffledSpawnIndices.Length - 1; i > 0; i--)
             {
@@ -387,6 +373,7 @@ namespace ScrapCircuit.Arena
             if (enemy.TryGetComponent(out TorchEnemyController torch)) torch.SetTarget(playerTarget);
             else if (enemy.TryGetComponent(out RivetGunnerController gunner)) gunner.SetTarget(playerTarget);
             else if (enemy.TryGetComponent(out ContactChaserEnemyController chaser)) chaser.SetTarget(playerTarget);
+            else if (enemy.TryGetComponent(out JetpackMissileEnemyController jetpack)) jetpack.SetTarget(playerTarget);
         }
 
         private void OnEnemyDespawned(GameObject enemy)

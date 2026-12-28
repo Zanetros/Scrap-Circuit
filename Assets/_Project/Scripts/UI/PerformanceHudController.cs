@@ -18,16 +18,33 @@ namespace ScrapCircuit.UI
 
         private void Awake()
         {
-            _uiDocument = GetComponent<UIDocument>();
-            _gpuReader = new GpuTemperatureReader();
-            _sampler = new PerformanceMetricsSampler(sampleIntervalSeconds, _gpuReader.ReadTemperatureCelsius);
+            EnsureInitialized();
         }
 
         private void OnEnable()
         {
+            EnsureInitialized();
             BindVisualElements();
             _sampler.SampleTemperatureImmediately();
             RefreshDisplay();
+        }
+
+        private void EnsureInitialized()
+        {
+            if (_uiDocument == null)
+            {
+                _uiDocument = GetComponent<UIDocument>();
+            }
+
+            if (_gpuReader == null)
+            {
+                _gpuReader = new GpuTemperatureReader();
+            }
+
+            if (_sampler == null)
+            {
+                _sampler = new PerformanceMetricsSampler(sampleIntervalSeconds, _gpuReader.ReadTemperatureCelsius);
+            }
         }
 
         private void Update()

@@ -10,20 +10,25 @@ namespace ScrapCircuit.Arena
             GameObject[] prefabs,
             float[] explicitWeights,
             int index,
-            float contactChaserDefaultWeight)
+            float contactChaserDefaultWeight,
+            float jetpackEnemyDefaultWeight = 0.65f)
         {
             if (explicitWeights != null && index >= 0 && index < explicitWeights.Length && explicitWeights[index] > 0f)
             {
                 return explicitWeights[index];
             }
 
-            if (prefabs != null &&
-                index >= 0 &&
-                index < prefabs.Length &&
-                prefabs[index] != null &&
-                prefabs[index].GetComponent<ContactChaserEnemyController>() != null)
+            if (prefabs != null && index >= 0 && index < prefabs.Length && prefabs[index] != null)
             {
-                return Mathf.Max(0.01f, contactChaserDefaultWeight);
+                if (prefabs[index].GetComponent<ContactChaserEnemyController>() != null)
+                {
+                    return Mathf.Max(0.01f, contactChaserDefaultWeight);
+                }
+
+                if (prefabs[index].GetComponent<JetpackMissileEnemyController>() != null)
+                {
+                    return Mathf.Max(0.01f, jetpackEnemyDefaultWeight);
+                }
             }
 
             return 1f;
@@ -87,54 +92,63 @@ namespace ScrapCircuit.Arena
 
 #if UNITY_EDITOR
         private const string ScrapOrbPrefabPath = "Assets/_Project/Prefabs/Enemies/Enemy_ScrapOrb.prefab";
+        private const string JetpackBomberPrefabPath = "Assets/_Project/Prefabs/Enemies/Enemy_JetpackBomber.prefab";
 
-        public static bool TryAutoRegisterScrapOrb(
+        [UnityEditor.InitializeOnLoadMethod]
+        private static void ScheduleOpenSceneWavePoolSync()
+        {
+            UnityEditor.EditorApplication.delayCall += () =>
+            {
+                if (UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode)
+                {
+                    return;
+                }
+
+                WaveSpawner[] spawners = Object.FindObjectsByType<WaveSpawner>(FindObjectsSortMode.None);
+                for (int i = 0; i < spawners.Length; i++)
+                {
+                    if (spawners[i] != null)
+                    {
+                        spawners[i].SyncEditorWavePoolIfNeeded();
+                    }
+                }
+            };
+        }
+
+        public static bool TryAutoRegisterNewEnemies(
             ref GameObject[] enemyPrefabs,
             ref float[] enemySpawnWeights,
-            float contactChaserWeight)
+            float contactChaserWeight,
+            float jetpackWeight,
+            bool forceSyncSpecialWeights = false)
         {
             if (enemyPrefabs == null || enemyPrefabs.Length == 0)
             {
                 return false;
             }
 
-            GameObject scrapOrbPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(ScrapOrbPrefabPath);
-            if (scrapOrbPrefab == null)
-            {
-                return false;
-            }
-
-            bool alreadyPresent = false;
-            for (int i = 0; i < enemyPrefabs.Length; i++)
-            {
-                if (enemyPrefabs[i] == scrapOrbPrefab)
-                {
-                    alreadyPresent = true;
-                    break;
-                }
-            }
-
             bool changed = false;
-            if (!alreadyPresent)
-            {
-                int oldLength = enemyPrefabs.Length;
-                GameObject[] updatedPrefabs = new GameObject[oldLength + 1];
-                for (int i = 0; i < oldLength; i++)
-                {
-                    updatedPrefabs[i] = enemyPrefabs[i];
-                }
+            changed |= EnsurePrefabPresent(ref enemyPrefabs, ScrapOrbPrefabPath);
+            changed |= EnsurePrefabPresent(ref enemyPrefabs, JetpackBomberPrefabPath);
 
-                updatedPrefabs[oldLength] = scrapOrbPrefab;
-                enemyPrefabs = updatedPrefabs;
-                changed = true;
-            }
-
-            if (enemySpawnWeights == null || enemySpawnWeights.Length != enemyPrefabs.Length)
+            if (changed || forceSyncSpecialWeights || enemySpawnWeights == null || enemySpawnWeights.Length != enemyPrefabs.Length)
             {
                 float[] updatedWeights = new float[enemyPrefabs.Length];
                 for (int i = 0; i < enemyPrefabs.Length; i++)
                 {
-                    updatedWeights[i] = ResolveWeight(enemyPrefabs, enemySpawnWeights, i, contactChaserWeight);
+                    GameObject prefab = enemyPrefabs[i];
+                    if (forceSyncSpecialWeights && prefab != null && prefab.GetComponent<ContactChaserEnemyController>() != null)
+                    {
+                        updatedWeights[i] = Mathf.Max(0.05f, contactChaserWeight);
+                    }
+                    else if (forceSyncSpecialWeights && prefab != null && prefab.GetComponent<JetpackMissileEnemyController>() != null)
+                    {
+                        updatedWeights[i] = Mathf.Max(0.05f, jetpackWeight);
+                    }
+                    else
+                    {
+                        updatedWeights[i] = ResolveWeight(enemyPrefabs, enemySpawnWeights, i, contactChaserWeight, jetpackWeight);
+                    }
                 }
 
                 enemySpawnWeights = updatedWeights;
@@ -142,6 +156,34 @@ namespace ScrapCircuit.Arena
             }
 
             return changed;
+        }
+
+        private static bool EnsurePrefabPresent(ref GameObject[] enemyPrefabs, string prefabPath)
+        {
+            GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (prefab == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < enemyPrefabs.Length; i++)
+            {
+                if (enemyPrefabs[i] == prefab)
+                {
+                    return false;
+                }
+            }
+
+            int oldLength = enemyPrefabs.Length;
+            GameObject[] updated = new GameObject[oldLength + 1];
+            for (int i = 0; i < oldLength; i++)
+            {
+                updated[i] = enemyPrefabs[i];
+            }
+
+            updated[oldLength] = prefab;
+            enemyPrefabs = updated;
+            return true;
         }
 #endif
     }

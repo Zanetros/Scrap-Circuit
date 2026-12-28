@@ -120,7 +120,12 @@ namespace ScrapCircuit.UI
 
             if (_damageLabel != null)
             {
-                if (def.displayDamage <= 0f && !Mathf.Approximately(def.moveSpeedMultiplier, 1f))
+                if (def.displayDamage <= 0f && (!Mathf.Approximately(def.dashDurationMultiplier, 1f) || !Mathf.Approximately(def.dashCooldownMultiplier, 1f)))
+                {
+                    int cdReduction = Mathf.RoundToInt((1f - def.dashCooldownMultiplier) * 100f);
+                    _damageLabel.text = $"{def.dashDurationMultiplier:0.##}x Dash / -{cdReduction}% CD";
+                }
+                else if (def.displayDamage <= 0f && !Mathf.Approximately(def.moveSpeedMultiplier, 1f))
                 {
                     _damageLabel.text = $"{def.moveSpeedMultiplier:0.##}x Speed";
                 }
@@ -132,9 +137,18 @@ namespace ScrapCircuit.UI
 
             if (_rangeLabel != null)
             {
-                _rangeLabel.text = def.allowedSlotCategory == ModuleSlotCategory.Feet
-                    ? "Feet (Passive)"
-                    : def.GetRangeDisplayName();
+                if (def.allowedSlotCategory == ModuleSlotCategory.Feet)
+                {
+                    _rangeLabel.text = "Feet (Passive)";
+                }
+                else if (def.allowedSlotCategory == ModuleSlotCategory.Back)
+                {
+                    _rangeLabel.text = "Back (Passive)";
+                }
+                else
+                {
+                    _rangeLabel.text = def.GetRangeDisplayName();
+                }
             }
 
             if (_iconElement != null)

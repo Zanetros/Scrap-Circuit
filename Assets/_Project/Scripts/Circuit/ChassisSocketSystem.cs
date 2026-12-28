@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 namespace ScrapCircuit.Circuit
 {
     [DisallowMultipleComponent]
-    public sealed class ChassisSocketSystem : MonoBehaviour, IMassProvider, IMoveSpeedModifierProvider
+    public sealed class ChassisSocketSystem : MonoBehaviour, IMassProvider, IMoveSpeedModifierProvider, IDashModifierProvider
     {
         [Header("Weapon Sockets")]
         [SerializeField] private Transform[] weaponSocketTransforms = new Transform[2];
@@ -37,11 +37,15 @@ namespace ScrapCircuit.Circuit
         private InputAction _runtimeFallbackFireRight;
         private float _totalAttachedMass;
         private float _totalMoveSpeedMultiplier = 1f;
+        private float _totalDashCooldownMultiplier = 1f;
+        private float _totalDashDurationMultiplier = 1f;
 
         public event Action<int, ModuleDefinition> ModuleEquipped;
 
         public float AdditionalMass => _totalAttachedMass;
         public float MoveSpeedMultiplier => _totalMoveSpeedMultiplier;
+        public float DashCooldownMultiplier => _totalDashCooldownMultiplier;
+        public float DashDurationMultiplier => _totalDashDurationMultiplier;
         public int SocketCount => _socketTransforms != null
             ? _socketTransforms.Length
             : (weaponSocketTransforms != null ? weaponSocketTransforms.Length : 0);
@@ -138,11 +142,7 @@ namespace ScrapCircuit.Circuit
             }
         }
 
-        private void OnDestroy()
-        {
-            _runtimeFallbackFireLeft?.Dispose();
-            _runtimeFallbackFireRight?.Dispose();
-        }
+        private void OnDestroy() { _runtimeFallbackFireLeft?.Dispose(); _runtimeFallbackFireRight?.Dispose(); }
 
         private void Update()
         {
@@ -380,23 +380,24 @@ namespace ScrapCircuit.Circuit
 
         private void RecalculateStats()
         {
-            float sum = 0f;
-            float speedMult = 1f;
+            float sum = 0f, speedMult = 1f, dashCdMult = 1f, dashDurMult = 1f;
             if (_equippedModules != null)
             {
                 for (int i = 0; i < _equippedModules.Length; i++)
                 {
-                    WeaponModuleBase mod = _equippedModules[i];
-                    if (mod != null && mod.Definition != null)
-                    {
-                        sum += Mathf.Max(0f, mod.Definition.mass);
-                        speedMult *= Mathf.Max(0.1f, mod.Definition.moveSpeedMultiplier);
-                    }
+                    ModuleDefinition def = _equippedModules[i] != null ? _equippedModules[i].Definition : null;
+                    if (def == null) continue;
+                    sum += Mathf.Max(0f, def.mass);
+                    speedMult *= Mathf.Max(0.1f, def.moveSpeedMultiplier);
+                    dashCdMult *= Mathf.Max(0.1f, def.dashCooldownMultiplier);
+                    dashDurMult *= Mathf.Max(0.1f, def.dashDurationMultiplier);
                 }
             }
 
             _totalAttachedMass = sum;
             _totalMoveSpeedMultiplier = speedMult;
+            _totalDashCooldownMultiplier = dashCdMult;
+            _totalDashDurationMultiplier = dashDurMult;
         }
 
         private bool IsFireLeftPressed()
