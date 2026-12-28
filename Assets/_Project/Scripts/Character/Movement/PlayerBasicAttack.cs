@@ -15,8 +15,10 @@ namespace ScrapCircuit.Character
         [SerializeField] private BasicProjectile projectilePrefab;
 
         [Header("Input (New Input System)")]
-        [Tooltip("Assign Player/Attack from InputSystem_Actions, or leave empty for Left Click / Gamepad RB & West fallback.")]
-        [SerializeField] private InputActionReference attackActionReference;
+        [Tooltip("Optional override for Left Attack. Leave empty for Left Mouse / Gamepad LB fallback.")]
+        [SerializeField] private InputActionReference leftAttackActionReference;
+        [Tooltip("Optional override for Right Attack. Leave empty for Right Mouse / Gamepad RB fallback.")]
+        [SerializeField] private InputActionReference rightAttackActionReference;
 
         [Header("Weapon Stats (Medium Cadence)")]
         [SerializeField, Min(0.5f)] private float fireRate = 3.0f;
@@ -39,8 +41,8 @@ namespace ScrapCircuit.Character
         private ObjectPool<BasicProjectile> _projectilePool;
         private Transform _poolContainer;
         private ChassisSocketSystem _socketSystem;
-        private InputAction _runtimeFallbackAttack;
-        private bool _isFireHeld;
+        private InputAction _runtimeFallbackLeftAttack;
+        private InputAction _runtimeFallbackRightAttack;
         private float _fireCooldownTimer;
 
         private bool HasEquippedWeaponModules => _socketSystem != null && _socketSystem.EquippedCount > 0;
@@ -69,43 +71,54 @@ namespace ScrapCircuit.Character
 
         private void OnEnable()
         {
-            if (attackActionReference != null && attackActionReference.action != null)
+            if (leftAttackActionReference != null && leftAttackActionReference.action != null)
             {
-                attackActionReference.action.started += OnFireStarted;
-                attackActionReference.action.canceled += OnFireCanceled;
-                attackActionReference.action.Enable();
+                leftAttackActionReference.action.Enable();
             }
             else
             {
-                EnsureFallbackAttackAction();
-                _runtimeFallbackAttack.started += OnFireStarted;
-                _runtimeFallbackAttack.canceled += OnFireCanceled;
-                _runtimeFallbackAttack.Enable();
+                EnsureFallbackLeftAttackAction();
+                _runtimeFallbackLeftAttack.Enable();
+            }
+
+            if (rightAttackActionReference != null && rightAttackActionReference.action != null)
+            {
+                rightAttackActionReference.action.Enable();
+            }
+            else
+            {
+                EnsureFallbackRightAttackAction();
+                _runtimeFallbackRightAttack.Enable();
             }
         }
 
         private void OnDisable()
         {
-            _isFireHeld = false;
-
-            if (attackActionReference != null && attackActionReference.action != null)
+            if (leftAttackActionReference != null && leftAttackActionReference.action != null)
             {
-                attackActionReference.action.started -= OnFireStarted;
-                attackActionReference.action.canceled -= OnFireCanceled;
-                attackActionReference.action.Disable();
+                leftAttackActionReference.action.Disable();
             }
 
-            if (_runtimeFallbackAttack != null)
+            if (_runtimeFallbackLeftAttack != null)
             {
-                _runtimeFallbackAttack.started -= OnFireStarted;
-                _runtimeFallbackAttack.canceled -= OnFireCanceled;
-                _runtimeFallbackAttack.Disable();
+                _runtimeFallbackLeftAttack.Disable();
+            }
+
+            if (rightAttackActionReference != null && rightAttackActionReference.action != null)
+            {
+                rightAttackActionReference.action.Disable();
+            }
+
+            if (_runtimeFallbackRightAttack != null)
+            {
+                _runtimeFallbackRightAttack.Disable();
             }
         }
 
         private void OnDestroy()
         {
-            _runtimeFallbackAttack?.Dispose();
+            _runtimeFallbackLeftAttack?.Dispose();
+            _runtimeFallbackRightAttack?.Dispose();
             _projectilePool?.Dispose();
             if (_poolContainer != null)
             {
@@ -125,29 +138,29 @@ namespace ScrapCircuit.Character
                 _fireCooldownTimer = Mathf.Max(0f, _fireCooldownTimer - Time.deltaTime);
             }
 
-            if (_isFireHeld && !HasEquippedWeaponModules && _fireCooldownTimer <= 0f)
+            bool leftActive = IsLeftAttackActive();
+            bool rightActive = IsRightAttackActive();
+
+            if (ShouldFireShot(leftActive, rightActive, HasEquippedWeaponModules, _fireCooldownTimer))
             {
                 FireShot();
             }
         }
 
-        private void OnFireStarted(InputAction.CallbackContext _)
+        public static bool ShouldFireShot(
+            bool leftInputActive,
+            bool rightInputActive,
+            bool hasEquippedWeaponModules,
+            float cooldownTimer)
         {
-            if (Time.timeScale <= 0f)
-            {
-                return;
-            }
-
-            _isFireHeld = true;
-            if (!HasEquippedWeaponModules && _fireCooldownTimer <= 0f)
-            {
-                FireShot();
-            }
+            return (leftInputActive || rightInputActive)
+                && !hasEquippedWeaponModules
+                && cooldownTimer <= 0f;
         }
 
-        private void OnFireCanceled(InputAction.CallbackContext _)
+        public static float ComputeShotCooldown(float rate)
         {
-            _isFireHeld = false;
+            return 1f / Mathf.Max(0.1f, rate);
         }
 
         private void FireShot()
@@ -157,7 +170,7 @@ namespace ScrapCircuit.Character
                 return;
             }
 
-            _fireCooldownTimer = 1f / Mathf.Max(0.1f, fireRate);
+            _fireCooldownTimer = ComputeShotCooldown(fireRate);
 
             Vector3 aimDir = aimController != null && aimController.HasValidAim
                 ? aimController.AimDirection
@@ -260,17 +273,46 @@ namespace ScrapCircuit.Character
             }
         }
 
-        private void EnsureFallbackAttackAction()
+        private bool IsLeftAttackActive()
         {
-            if (_runtimeFallbackAttack != null)
+            InputAction action = leftAttackActionReference != null && leftAttackActionReference.action != null
+                ? leftAttackActionReference.action
+                : _runtimeFallbackLeftAttack;
+
+            return action != null && (action.IsPressed() || action.WasPressedThisFrame());
+        }
+
+        private bool IsRightAttackActive()
+        {
+            InputAction action = rightAttackActionReference != null && rightAttackActionReference.action != null
+                ? rightAttackActionReference.action
+                : _runtimeFallbackRightAttack;
+
+            return action != null && (action.IsPressed() || action.WasPressedThisFrame());
+        }
+
+        private void EnsureFallbackLeftAttackAction()
+        {
+            if (_runtimeFallbackLeftAttack != null)
             {
                 return;
             }
 
-            _runtimeFallbackAttack = new InputAction("Attack", InputActionType.Button);
-            _runtimeFallbackAttack.AddBinding("<Mouse>/leftButton");
-            _runtimeFallbackAttack.AddBinding("<Gamepad>/rightShoulder");
-            _runtimeFallbackAttack.AddBinding("<Gamepad>/buttonWest");
+            _runtimeFallbackLeftAttack = new InputAction("BasicAttackLeft", InputActionType.Button);
+            _runtimeFallbackLeftAttack.AddBinding("<Mouse>/leftButton");
+            _runtimeFallbackLeftAttack.AddBinding("<Gamepad>/leftShoulder");
+        }
+
+        private void EnsureFallbackRightAttackAction()
+        {
+            if (_runtimeFallbackRightAttack != null)
+            {
+                return;
+            }
+
+            _runtimeFallbackRightAttack = new InputAction("BasicAttackRight", InputActionType.Button);
+            _runtimeFallbackRightAttack.AddBinding("<Mouse>/rightButton");
+            _runtimeFallbackRightAttack.AddBinding("<Gamepad>/rightShoulder");
         }
     }
 }

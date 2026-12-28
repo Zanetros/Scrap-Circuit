@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace ScrapCircuit.Circuit
 {
@@ -24,6 +25,10 @@ namespace ScrapCircuit.Circuit
         [SerializeField, Min(1f)] private float blinkMinFrequency = 5f;
         [SerializeField, Min(1f)] private float blinkMaxFrequency = 14f;
 
+        [Header("Interaction Input")]
+        [Tooltip("Optional override for pickup interact. Leave empty for Keyboard Q / Gamepad West (Square/X) fallback.")]
+        [SerializeField] private InputActionReference interactActionReference;
+
         [Header("Re-Prompt Cooldown (if declined)")]
         [SerializeField, Min(0.1f)] private float declineCooldown = 1.25f;
 
@@ -35,13 +40,53 @@ namespace ScrapCircuit.Circuit
         private float _declineCooldownTimer;
         private bool _renderersVisible = true;
         private bool _collected;
+        private ChassisSocketSystem _overlappingSockets;
+        private InputAction _runtimeFallbackInteract;
 
         public ModuleDefinition Definition => moduleDefinition;
         public bool IsCollected => _collected;
+        public bool IsPlayerInRange => _overlappingSockets != null;
 
         private void Awake()
         {
             _renderers = GetComponentsInChildren<MeshRenderer>(true);
+            if (GetComponent<PickupRangeArrowIndicator>() == null)
+            {
+                gameObject.AddComponent<PickupRangeArrowIndicator>();
+            }
+        }
+
+        private void OnEnable()
+        {
+            if (interactActionReference != null && interactActionReference.action != null)
+            {
+                interactActionReference.action.Enable();
+            }
+            else
+            {
+                EnsureFallbackInteractAction();
+                _runtimeFallbackInteract.Enable();
+            }
+        }
+
+        private void OnDisable()
+        {
+            _overlappingSockets = null;
+
+            if (interactActionReference != null && interactActionReference.action != null)
+            {
+                interactActionReference.action.Disable();
+            }
+
+            if (_runtimeFallbackInteract != null)
+            {
+                _runtimeFallbackInteract.Disable();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            _runtimeFallbackInteract?.Dispose();
         }
 
         public void Initialize(ModuleDefinition definition, Vector3 dropWorldPosition)
@@ -54,6 +99,7 @@ namespace ScrapCircuit.Circuit
             _blinkPhase = 0f;
             _declineCooldownTimer = 0f;
             _collected = false;
+            _overlappingSockets = null;
             SetRenderersVisible(true);
             gameObject.SetActive(true);
         }
@@ -73,7 +119,7 @@ namespace ScrapCircuit.Circuit
 
         private void Update()
         {
-            if (_collected)
+            if (_collected || Time.timeScale <= 0f)
             {
                 return;
             }
@@ -82,6 +128,21 @@ namespace ScrapCircuit.Circuit
             if (_declineCooldownTimer > 0f)
             {
                 _declineCooldownTimer = Mathf.Max(0f, _declineCooldownTimer - dt);
+            }
+
+            if (CanTriggerPickup(
+                _collected,
+                _overlappingSockets != null,
+                moduleDefinition != null,
+                WasInteractPressedThisFrame(),
+                _declineCooldownTimer,
+                Time.timeScale))
+            {
+                TriggerPickup(_overlappingSockets);
+                if (_collected)
+                {
+                    return;
+                }
             }
 
             _remainingLifetime -= dt;
@@ -108,16 +169,46 @@ namespace ScrapCircuit.Circuit
             }
         }
 
+        public static bool CanTriggerPickup(
+            bool collected,
+            bool hasOverlappingSockets,
+            bool hasDefinition,
+            bool interactPressed,
+            float declineCooldownTimer,
+            float timeScale)
+        {
+            return !collected
+                && hasOverlappingSockets
+                && hasDefinition
+                && interactPressed
+                && declineCooldownTimer <= 0f
+                && timeScale > 0f;
+        }
+
         private void OnTriggerEnter(Collider other)
         {
-            TryPromptPickup(other);
+            RegisterOverlappingSockets(other);
         }
 
         private void OnTriggerStay(Collider other)
         {
-            if (_declineCooldownTimer <= 0f && Time.timeScale > 0f)
+            if (_overlappingSockets == null)
             {
-                TryPromptPickup(other);
+                RegisterOverlappingSockets(other);
+            }
+        }
+
+        private void OnTriggerExit(Collider other)
+        {
+            if (_overlappingSockets == null)
+            {
+                return;
+            }
+
+            ChassisSocketSystem sockets = other.GetComponentInParent<ChassisSocketSystem>();
+            if (sockets == _overlappingSockets)
+            {
+                _overlappingSockets = null;
             }
         }
 
@@ -129,19 +220,28 @@ namespace ScrapCircuit.Circuit
         public void Consume()
         {
             _collected = true;
+            _overlappingSockets = null;
             SetRenderersVisible(true);
             gameObject.SetActive(false);
         }
 
-        private void TryPromptPickup(Collider other)
+        private void RegisterOverlappingSockets(Collider other)
         {
-            if (_collected || _declineCooldownTimer > 0f || moduleDefinition == null || Time.timeScale <= 0f)
+            if (_collected || other == null)
             {
                 return;
             }
 
             ChassisSocketSystem sockets = other.GetComponentInParent<ChassisSocketSystem>();
-            if (sockets == null)
+            if (sockets != null)
+            {
+                _overlappingSockets = sockets;
+            }
+        }
+
+        private void TriggerPickup(ChassisSocketSystem sockets)
+        {
+            if (sockets == null || moduleDefinition == null)
             {
                 return;
             }
@@ -154,6 +254,27 @@ namespace ScrapCircuit.Circuit
             {
                 Consume();
             }
+        }
+
+        private bool WasInteractPressedThisFrame()
+        {
+            InputAction action = interactActionReference != null && interactActionReference.action != null
+                ? interactActionReference.action
+                : _runtimeFallbackInteract;
+
+            return action != null && action.WasPressedThisFrame();
+        }
+
+        private void EnsureFallbackInteractAction()
+        {
+            if (_runtimeFallbackInteract != null)
+            {
+                return;
+            }
+
+            _runtimeFallbackInteract = new InputAction("PickupInteract", InputActionType.Button);
+            _runtimeFallbackInteract.AddBinding("<Keyboard>/q");
+            _runtimeFallbackInteract.AddBinding("<Gamepad>/buttonWest");
         }
 
         private void SetRenderersVisible(bool visible)

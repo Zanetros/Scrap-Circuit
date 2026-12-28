@@ -7,7 +7,9 @@
         "ScrapCircuit.Core",
         "ScrapCircuit.Combat",
         "ScrapCircuit.Circuit",
-        "ScrapCircuit.Enemies"
+        "ScrapCircuit.Enemies",
+        "ScrapCircuit.Character",
+        "ScrapCircuit.UI"
     ],
     "includePlatforms": [
         "Editor"
