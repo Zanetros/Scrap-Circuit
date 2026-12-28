@@ -15,6 +15,7 @@ namespace ScrapCircuit.Arena
         [SerializeField, Min(1)] private int startingEnemies = 4;
         [SerializeField, Min(0)] private int enemiesPerWaveIncrease = 1;
         [SerializeField, Min(0f)] private float delayBetweenWaves = 2f;
+        [SerializeField, Min(0f)] private float victoryDelay = 2f;
 
         [Header("Enemies & Spawns")]
         [SerializeField] private GameObject[] enemyPrefabs;
@@ -29,8 +30,10 @@ namespace ScrapCircuit.Arena
         private int _currentWave;
         private int _aliveCount;
         private bool _waitingForNextWave;
+        private bool _waitingForVictory;
         private bool _allWavesCompleted;
         private float _nextWaveTimer;
+        private float _victoryTimer;
 
         public event Action<int, int> WaveStarted;
         public event Action AllWavesCleared;
@@ -62,7 +65,23 @@ namespace ScrapCircuit.Arena
 
         private void Update()
         {
-            if (_allWavesCompleted || !_waitingForNextWave)
+            if (_allWavesCompleted)
+            {
+                return;
+            }
+
+            if (_waitingForVictory)
+            {
+                _victoryTimer -= Time.deltaTime;
+                if (_victoryTimer <= 0f)
+                {
+                    CompleteAllWaves();
+                }
+
+                return;
+            }
+
+            if (!_waitingForNextWave)
             {
                 return;
             }
@@ -288,9 +307,19 @@ namespace ScrapCircuit.Arena
             {
                 if (_currentWave >= maxWaves)
                 {
-                    _allWavesCompleted = true;
-                    _waitingForNextWave = false;
-                    AllWavesCleared?.Invoke();
+                    if (!_allWavesCompleted && !_waitingForVictory)
+                    {
+                        if (victoryDelay <= 0f)
+                        {
+                            CompleteAllWaves();
+                        }
+                        else
+                        {
+                            _waitingForVictory = true;
+                            _waitingForNextWave = false;
+                            _victoryTimer = victoryDelay;
+                        }
+                    }
                 }
                 else if (!_waitingForNextWave)
                 {
@@ -298,6 +327,14 @@ namespace ScrapCircuit.Arena
                     _nextWaveTimer = delayBetweenWaves;
                 }
             }
+        }
+
+        private void CompleteAllWaves()
+        {
+            _allWavesCompleted = true;
+            _waitingForNextWave = false;
+            _waitingForVictory = false;
+            AllWavesCleared?.Invoke();
         }
     }
 }

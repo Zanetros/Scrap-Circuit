@@ -377,8 +377,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 0.48
-      minScalar: 0.28
+      scalar: 0.82
+      minScalar: 0.48
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -694,7 +694,7 @@ ParticleSystem:
         m_RotationOrder: 4
     randomizeRotationDirection: 0
     gravitySource: 0
-    maxNumParticles: 120
+    maxNumParticles: 128
     customEmitterVelocity: {x: 0, y: 0, z: 0}
     size3D: 0
     rotation3D: 0
@@ -755,7 +755,7 @@ ParticleSystem:
     serializedVersion: 6
     enabled: 1
     type: 4
-    angle: 13
+    angle: 14
     length: 5
     boxThickness: {x: 0, y: 0, z: 0}
     radiusThickness: 1
@@ -841,7 +841,7 @@ ParticleSystem:
     sphericalDirectionAmount: 0
     randomPositionAmount: 0
     radius:
-      value: 0.08
+      value: 0.14
       mode: 0
       spread: 0
       speed:
@@ -960,7 +960,7 @@ ParticleSystem:
     rateOverTime:
       serializedVersion: 2
       minMaxState: 0
-      scalar: 55
+      scalar: 95
       minScalar: 10
       maxCurve:
         serializedVersion: 2
@@ -1077,7 +1077,7 @@ ParticleSystem:
         m_Curve:
         - serializedVersion: 3
           time: 0
-          value: 0.55
+          value: 0.6
           inSlope: 0
           outSlope: 0
           tangentMode: 0
@@ -1085,8 +1085,8 @@ ParticleSystem:
           inWeight: 0
           outWeight: 0
         - serializedVersion: 3
-          time: 0.35
-          value: 1
+          time: 0.45
+          value: 1.15
           inSlope: 0
           outSlope: 0
           tangentMode: 0
@@ -1095,7 +1095,7 @@ ParticleSystem:
           outWeight: 0
         - serializedVersion: 3
           time: 1
-          value: 0.2
+          value: 0.35
           inSlope: 0
           outSlope: 0
           tangentMode: 0
@@ -5019,8 +5019,8 @@ MonoBehaviour:
   angularSpeed: 360
   stoppingDistance: 2.2
   repathInterval: 0.15
-  attackRange: 4.8
-  attackExitRange: 5.8
+  attackRange: 5.75
+  attackExitRange: 7.01
   aimAngleTolerance: 48
   aimTurnSpeed: 14
   windupDuration: 0.12
@@ -5030,7 +5030,7 @@ MonoBehaviour:
   damagePerSecond: 33
   damageTickInterval: 0.2
   flameConeHalfAngle: 15
-  particleHitRadius: 0.55
+  particleHitRadius: 0.65
   lineOfSightMask:
     serializedVersion: 2
     m_Bits: 4294967295

@@ -13,11 +13,11 @@ namespace ScrapCircuit.Enemies
         [SerializeField, Min(0.5f)] private float moveSpeed = 3.8f;
         [SerializeField, Min(1f)] private float acceleration = 12f;
         [SerializeField, Min(30f)] private float angularSpeed = 320f;
-        [SerializeField, Min(1f)] private float preferredRange = 9.0f;
+        [SerializeField, Min(1f)] private float preferredRange = 11.0f;
         [SerializeField, Min(0.05f)] private float repathInterval = 0.2f;
 
         [Header("Rivet Attack (Medium Range)")]
-        [SerializeField, Min(1f)] private float maxFireRange = 12.0f;
+        [SerializeField, Min(1f)] private float maxFireRange = 15.0f;
         [SerializeField, Range(5f, 45f)] private float aimAngleTolerance = 18f;
         [SerializeField, Min(1f)] private float aimTurnSpeed = 8f;
         [SerializeField, Min(0.2f)] private float fireCooldown = 1.15f;
