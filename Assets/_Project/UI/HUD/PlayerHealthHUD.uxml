@@ -1,5 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <ui:Style src="project://database/Assets/_Project/UI/HUD/PlayerHealthHUD.uss" />
+    <ui:Style src="project://database/Assets/_Project/UI/HUD/PlayerModulesHUD.uss" />
+    <ui:Style src="project://database/Assets/_Project/UI/HUD/PerformanceHUD.uss" />
     <ui:VisualElement name="hud-root" class="hud-root" picking-mode="Ignore">
         <ui:VisualElement name="health-panel" class="health-panel" picking-mode="Ignore">
             <ui:VisualElement class="health-header" picking-mode="Ignore">
@@ -8,6 +10,26 @@
             </ui:VisualElement>
             <ui:VisualElement name="health-bar-track" class="health-bar-track" picking-mode="Ignore">
                 <ui:VisualElement name="health-bar-fill" class="health-bar-fill" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="modules-panel" class="modules-panel" picking-mode="Ignore">
+            <ui:VisualElement class="modules-header" picking-mode="Ignore">
+                <ui:Label name="modules-title" text="MODULES" class="modules-title" picking-mode="Ignore" />
+                <ui:Label name="modules-count" text="0 / 2" class="modules-count" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="modules-slots-row" class="modules-slots-row" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="perf-panel" class="perf-panel" picking-mode="Ignore">
+            <ui:VisualElement class="perf-metric" picking-mode="Ignore">
+                <ui:Label text="FPS" class="perf-label" picking-mode="Ignore" />
+                <ui:Label name="perf-fps-value" text="--" class="perf-value" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="perf-divider" picking-mode="Ignore" />
+            <ui:VisualElement class="perf-metric" picking-mode="Ignore">
+                <ui:Label text="GPU" class="perf-label" picking-mode="Ignore" />
+                <ui:Label name="perf-gpu-temp-value" text="--°C" class="perf-value perf-value--unavailable" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

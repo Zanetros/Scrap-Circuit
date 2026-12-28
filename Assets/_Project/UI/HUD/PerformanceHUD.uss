@@ -1,0 +1,59 @@
+.perf-panel {
+    position: absolute;
+    left: 28px;
+    bottom: 16px;
+    flex-direction: row;
+    align-items: center;
+    padding: 5px 10px;
+    background-color: rgba(15, 20, 28, 0.86);
+    border-width: 2px;
+    border-color: rgba(148, 163, 184, 0.45);
+    border-radius: 4px;
+}
+
+.perf-metric {
+    flex-direction: row;
+    align-items: center;
+}
+
+.perf-divider {
+    width: 1px;
+    height: 14px;
+    margin-left: 10px;
+    margin-right: 10px;
+    background-color: rgba(148, 163, 184, 0.35);
+}
+
+.perf-label {
+    color: rgb(148, 163, 184);
+    font-size: 11px;
+    -unity-font-style: bold;
+    letter-spacing: 0.8px;
+    margin: 0 5px 0 0;
+    padding: 0;
+}
+
+.perf-value {
+    color: rgb(241, 245, 249);
+    font-size: 13px;
+    -unity-font-style: bold;
+    min-width: 34px;
+    margin: 0;
+    padding: 0;
+}
+
+.perf-value--normal {
+    color: rgb(56, 189, 248);
+}
+
+.perf-value--warm {
+    color: rgb(245, 158, 11);
+}
+
+.perf-value--hot {
+    color: rgb(239, 68, 68);
+}
+
+.perf-value--unavailable {
+    color: rgb(148, 163, 184);
+}

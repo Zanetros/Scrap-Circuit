@@ -1,0 +1,124 @@
+.modules-panel {
+    position: absolute;
+    left: 28px;
+    bottom: 60px;
+    min-width: 252px;
+    padding: 10px 12px;
+    background-color: rgba(15, 20, 28, 0.86);
+    border-width: 2px;
+    border-color: rgba(148, 163, 184, 0.45);
+    border-radius: 4px;
+}
+
+.modules-header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.modules-title {
+    color: rgb(148, 163, 184);
+    font-size: 12px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    margin: 0;
+    padding: 0;
+}
+
+.modules-count {
+    color: rgb(241, 245, 249);
+    font-size: 13px;
+    -unity-font-style: bold;
+    margin: 0;
+    padding: 0;
+}
+
+.modules-slots-row {
+    flex-direction: row;
+    align-items: stretch;
+}
+
+.module-slot {
+    width: 110px;
+    padding: 7px 6px 6px 6px;
+    margin-right: 8px;
+    background-color: rgba(30, 41, 59, 0.92);
+    border-width: 1px;
+    border-color: rgba(71, 85, 105, 0.7);
+    border-radius: 4px;
+    align-items: center;
+}
+
+.module-slot--last {
+    margin-right: 0;
+}
+
+.module-slot--equipped {
+    background-color: rgba(15, 38, 56, 0.94);
+    border-color: rgb(56, 189, 248);
+}
+
+.module-slot-socket {
+    color: rgb(148, 163, 184);
+    font-size: 10px;
+    -unity-font-style: bold;
+    letter-spacing: 0.8px;
+    margin: 0 0 5px 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+}
+
+.module-slot--equipped .module-slot-socket {
+    color: rgb(125, 211, 252);
+}
+
+.module-slot-icon-frame {
+    width: 52px;
+    height: 52px;
+    padding: 5px;
+    margin-bottom: 5px;
+    background-color: rgba(15, 23, 42, 0.88);
+    border-width: 1px;
+    border-color: rgba(100, 116, 139, 0.45);
+    border-radius: 4px;
+    align-items: center;
+    justify-content: center;
+}
+
+.module-slot--equipped .module-slot-icon-frame {
+    border-color: rgba(56, 189, 248, 0.7);
+}
+
+.module-slot-icon {
+    width: 100%;
+    height: 100%;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.module-slot-placeholder {
+    color: rgba(148, 163, 184, 0.55);
+    font-size: 20px;
+    -unity-font-style: bold;
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+}
+
+.module-slot-name {
+    width: 100%;
+    color: rgb(241, 245, 249);
+    font-size: 11px;
+    -unity-font-style: bold;
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.module-slot-name--empty {
+    color: rgba(148, 163, 184, 0.65);
+    -unity-font-style: normal;
+}

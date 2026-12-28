@@ -27,6 +27,11 @@ namespace ScrapCircuit.UI
             Time.timeScale = 1f;
             AudioListener.pause = false;
             EnsureMusicSource();
+
+            if (GetComponent<PerformanceHudController>() == null)
+            {
+                gameObject.AddComponent<PerformanceHudController>();
+            }
         }
 
         private void Start()

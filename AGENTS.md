@@ -25,3 +25,4 @@ Never bypass layer boundaries or add cross-layer references without updating the
 - No commented-out code or redundant prose comments; prefer self-documenting names.
 - Keep scripts `sealed` by default and under ~450 lines; split growing controllers.
 - Every bug fix should add either a deterministic check (`Tools/check.ps1`) or an EditMode test (`Assets/_Project/Tests/EditMode/`).
+- **Git Policy**: Never run `git push` to any remote server unless explicitly requested by the user.

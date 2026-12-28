@@ -26,6 +26,16 @@ namespace ScrapCircuit.UI
                     playerHealth = playerObj.GetComponent<HealthComponent>();
                 }
             }
+
+            if (GetComponent<PlayerModulesHudController>() == null)
+            {
+                gameObject.AddComponent<PlayerModulesHudController>();
+            }
+
+            if (GetComponent<PerformanceHudController>() == null)
+            {
+                gameObject.AddComponent<PerformanceHudController>();
+            }
         }
 
         private void OnEnable()

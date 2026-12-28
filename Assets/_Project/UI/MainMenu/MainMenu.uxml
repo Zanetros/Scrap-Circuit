@@ -1,5 +1,6 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <ui:Style src="project://database/Assets/_Project/UI/MainMenu/MainMenu.uss" />
+    <ui:Style src="project://database/Assets/_Project/UI/HUD/PerformanceHUD.uss" />
     <ui:VisualElement name="menu-root" class="menu-root">
         <ui:VisualElement class="menu-panel">
             <ui:Label text="SCRAP CIRCUIT" class="menu-title" />
@@ -8,6 +9,18 @@
             <ui:VisualElement class="menu-buttons">
                 <ui:Button name="btn-play" text="PLAY" class="menu-btn menu-btn--primary" />
                 <ui:Button name="btn-quit" text="QUIT" class="menu-btn menu-btn--secondary" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="perf-panel" class="perf-panel" picking-mode="Ignore">
+            <ui:VisualElement class="perf-metric" picking-mode="Ignore">
+                <ui:Label text="FPS" class="perf-label" picking-mode="Ignore" />
+                <ui:Label name="perf-fps-value" text="--" class="perf-value" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="perf-divider" picking-mode="Ignore" />
+            <ui:VisualElement class="perf-metric" picking-mode="Ignore">
+                <ui:Label text="GPU" class="perf-label" picking-mode="Ignore" />
+                <ui:Label name="perf-gpu-temp-value" text="--°C" class="perf-value perf-value--unavailable" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
