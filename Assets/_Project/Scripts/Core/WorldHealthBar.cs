@@ -2,10 +2,6 @@ using UnityEngine;
 
 namespace ScrapCircuit.Core
 {
-    /// <summary>
-    /// Lightweight, zero-GC world-space health bar rendered with quads and MaterialPropertyBlock.
-    /// Updates fill and color only when HealthComponent fires HealthChanged.
-    /// </summary>
     [DisallowMultipleComponent]
     public sealed class WorldHealthBar : MonoBehaviour
     {
@@ -79,7 +75,6 @@ namespace ScrapCircuit.Core
                 }
             }
 
-            // Face camera cleanly for isometric readability without per-frame allocations.
             transform.rotation = _cachedCamera.transform.rotation;
         }
 
@@ -113,7 +108,6 @@ namespace ScrapCircuit.Core
                 scale.x = barWidth * ratio;
                 fillTransform.localScale = scale;
 
-                // Keep left edge anchored so the bar drains from right to left.
                 float offsetX = -barWidth * 0.5f * (1f - ratio);
                 Vector3 pos = fillTransform.localPosition;
                 pos.x = offsetX;

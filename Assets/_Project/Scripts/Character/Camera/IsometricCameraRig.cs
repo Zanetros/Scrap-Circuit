@@ -54,7 +54,6 @@ namespace ScrapCircuit.Character
 
         private void LateUpdate()
         {
-            // Keep live inspector tweaks on the ScriptableObject profile reflected immediately.
             if (profile != null)
             {
                 ApplySettings();

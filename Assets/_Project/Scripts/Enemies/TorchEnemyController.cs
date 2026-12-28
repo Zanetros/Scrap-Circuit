@@ -229,7 +229,6 @@ namespace ScrapCircuit.Enemies
                 return;
             }
 
-            // Keep pressing forward while spraying flames so the player must dash or use cover.
             _agent.isStopped = false;
             _agent.speed = MoveSpeed * firingMoveSpeedMultiplier;
             _agent.stoppingDistance = 1.4f;

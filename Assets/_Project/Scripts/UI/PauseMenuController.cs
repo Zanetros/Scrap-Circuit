@@ -6,10 +6,6 @@ using UnityEngine.UIElements;
 
 namespace ScrapCircuit.UI
 {
-    /// <summary>
-    /// Pause menu toggled via Esc or Gamepad Start.
-    /// Freezes Time.timeScale and exposes Master, Player, Enemies, and Music volume sliders.
-    /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(UIDocument))]
     public sealed class PauseMenuController : MonoBehaviour

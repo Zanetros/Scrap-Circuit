@@ -5,10 +5,6 @@ using UnityEngine.Pool;
 
 namespace ScrapCircuit.Enemies
 {
-    /// <summary>
-    /// Medium-range ranged enemy (Rebitador de Linha) that navigates around obstacles,
-    /// holds tactical firing distance with clear line of sight, and fires pooled rivet bolts.
-    /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(NavMeshAgent))]
     public sealed class RivetGunnerController : MonoBehaviour
@@ -109,7 +105,6 @@ namespace ScrapCircuit.Enemies
             float distance = toTarget.magnitude;
             bool hasLos = HasLineOfSightToTarget();
 
-            // Approach until inside preferredRange with clear line of sight; otherwise route around obstacles.
             if (!hasLos || distance > preferredRange)
             {
                 _agent.stoppingDistance = hasLos ? preferredRange : 0.25f;

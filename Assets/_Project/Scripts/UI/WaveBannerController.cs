@@ -4,10 +4,6 @@ using UnityEngine.UIElements;
 
 namespace ScrapCircuit.UI
 {
-    /// <summary>
-    /// Displays a large centered "Wave N" banner with fade-out and an industrial
-    /// horn/chime SFX at the start of every wave.
-    /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(UIDocument))]
     public sealed class WaveBannerController : MonoBehaviour
@@ -59,7 +55,6 @@ namespace ScrapCircuit.UI
 
         private void Start()
         {
-            // Catch Wave 1 if WaveSpawner.Start() executed before this Start().
             if (waveSpawner != null && waveSpawner.CurrentWave > 0 && _lastShownWave != waveSpawner.CurrentWave)
             {
                 ShowWave(waveSpawner.CurrentWave);

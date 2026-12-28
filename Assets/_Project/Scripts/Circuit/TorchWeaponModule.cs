@@ -4,10 +4,6 @@ using UnityEngine;
 
 namespace ScrapCircuit.Circuit
 {
-    /// <summary>
-    /// Short-range flamethrower module. Multiple equipped TorchWeaponModules
-    /// each run their own flame jet and damage ticks, combining DPS naturally.
-    /// </summary>
     [DisallowMultipleComponent]
     public sealed class TorchWeaponModule : WeaponModuleBase
     {
@@ -50,7 +46,7 @@ namespace ScrapCircuit.Circuit
             if (!_wasFiring)
             {
                 _wasFiring = true;
-                _tickTimer = 0.1f; // Brief travel delay so flame visibly reaches target
+                _tickTimer = 0.1f;
                 SetFlameActive(true);
             }
 

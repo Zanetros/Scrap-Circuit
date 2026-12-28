@@ -48,9 +48,6 @@ namespace ScrapCircuit.Character
         private float _dashBufferTimer;
         private float _activeDashSpeed;
 
-        /// <summary>
-        /// Fired when a dash begins. Parameters: normalized dash direction, kinetic impulse (mass * dashSpeed).
-        /// </summary>
         public event Action<Vector3, float> Dashed;
 
         public Vector3 PlanarVelocity => _planarVelocity;
@@ -165,7 +162,6 @@ namespace ScrapCircuit.Character
                 if (_dashTimer <= 0f)
                 {
                     _isDashing = false;
-                    // Bleed smoothly into normal top speed rather than snapping to zero.
                     float maxNormalSpeed = ComputeEffectiveMoveSpeed();
                     if (_planarVelocity.magnitude > maxNormalSpeed)
                     {

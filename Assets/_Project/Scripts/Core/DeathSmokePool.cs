@@ -2,9 +2,6 @@ using UnityEngine;
 
 namespace ScrapCircuit.Core
 {
-    /// <summary>
-    /// Zero-GC ring-buffer pool for light smoke puffs spawned when enemies die.
-    /// </summary>
     [DisallowMultipleComponent]
     public sealed class DeathSmokePool : MonoBehaviour
     {

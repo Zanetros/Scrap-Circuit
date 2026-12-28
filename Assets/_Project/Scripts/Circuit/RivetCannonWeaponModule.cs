@@ -4,10 +4,6 @@ using UnityEngine.Pool;
 
 namespace ScrapCircuit.Circuit
 {
-    /// <summary>
-    /// Medium-range industrial Rivet Cannon weapon module with pooled zero-GC projectiles.
-    /// Can be stacked in multiple sockets or paired with TorchWeaponModule.
-    /// </summary>
     [DisallowMultipleComponent]
     public sealed class RivetCannonWeaponModule : WeaponModuleBase
     {
@@ -61,8 +57,6 @@ namespace ScrapCircuit.Circuit
             }
             flatAimDir.Normalize();
 
-            // Converge trajectory directly toward the mouse/aim world point.
-            // If cursor is very close to the player body, project forward so twin guns don't cross inward.
             Vector3 ownerPos = OwnerRoot != null ? OwnerRoot.position : transform.position;
             Vector3 toAimFromOwner = new Vector3(aimWorldPoint.x - ownerPos.x, 0f, aimWorldPoint.z - ownerPos.z);
             Vector3 targetPoint = toAimFromOwner.sqrMagnitude >= 2.25f

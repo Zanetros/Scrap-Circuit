@@ -5,10 +5,6 @@ using UnityEngine.InputSystem;
 
 namespace ScrapCircuit.Circuit
 {
-    /// <summary>
-    /// Manages the player's modular weapon sockets (2 slots initially, expandable to a full graph).
-    /// Implements IMassProvider so attached modules automatically affect PlayerMotor weight and inertia.
-    /// </summary>
     [DisallowMultipleComponent]
     public sealed class ChassisSocketSystem : MonoBehaviour, IMassProvider
     {
@@ -178,7 +174,6 @@ namespace ScrapCircuit.Circuit
                 return false;
             }
 
-            // Replace existing module cleanly if this socket is already occupied.
             WeaponModuleBase existing = _equippedModules[socketIndex];
             if (existing != null)
             {

@@ -2,10 +2,6 @@ using UnityEngine;
 
 namespace ScrapCircuit.Core
 {
-    /// <summary>
-    /// Routes an AudioSource through an AudioVolumeSettings channel (Player, Enemies, or Music)
-    /// so pause-menu volume sliders update both looping and PlayOneShot clips immediately.
-    /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(AudioSource))]
     public sealed class AudioChannelTag : MonoBehaviour

@@ -2,9 +2,6 @@ using UnityEngine;
 
 namespace ScrapCircuit.Character
 {
-    /// <summary>
-    /// Plays the whoosh sound and thruster/trail particle burst whenever PlayerMotor dashes.
-    /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(PlayerMotor))]
     public sealed class PlayerDashFeedback : MonoBehaviour
@@ -50,7 +47,6 @@ namespace ScrapCircuit.Character
             {
                 if (dashDirection.sqrMagnitude > 0.001f)
                 {
-                    // Emit trail opposite to dash travel direction
                     dashBurstParticles.transform.rotation = Quaternion.LookRotation(-dashDirection.normalized, Vector3.up);
                 }
 

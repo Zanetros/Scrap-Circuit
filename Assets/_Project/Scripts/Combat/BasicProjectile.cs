@@ -4,10 +4,6 @@ using UnityEngine;
 
 namespace ScrapCircuit.Combat
 {
-    /// <summary>
-    /// Zero-GC pooled projectile using swept SphereCastNonAlloc so fast shots never tunnel
-    /// through enemies or walls and never allocate per-frame garbage.
-    /// </summary>
     [DisallowMultipleComponent]
     public sealed class BasicProjectile : MonoBehaviour
     {
@@ -122,7 +118,6 @@ namespace ScrapCircuit.Combat
                         continue;
                     }
 
-                    // Ignore friendly damageable units (prevent enemy friendly fire) while still hitting walls.
                     if (!string.IsNullOrEmpty(_targetTagFilter))
                     {
                         IDamageable hitDmg = _hitBuffer[i].collider != null

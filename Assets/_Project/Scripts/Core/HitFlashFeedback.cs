@@ -2,10 +2,6 @@ using UnityEngine;
 
 namespace ScrapCircuit.Core
 {
-    /// <summary>
-    /// Flashes renderers red using MaterialPropertyBlock (zero GC, no material instances)
-    /// whenever HealthComponent takes damage. Works on both Player and Enemies.
-    /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(HealthComponent))]
     public sealed class HitFlashFeedback : MonoBehaviour

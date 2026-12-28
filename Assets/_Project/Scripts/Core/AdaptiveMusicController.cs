@@ -2,11 +2,6 @@ using UnityEngine;
 
 namespace ScrapCircuit.Core
 {
-    /// <summary>
-    /// Runs two phase-locked looping BGM tracks (normal and low-health intense)
-    /// and crossfades smoothly to the intense version when player health drops below 30%.
-    /// Respects AudioVolumeSettings.Music live.
-    /// </summary>
     [DisallowMultipleComponent]
     public sealed class AdaptiveMusicController : MonoBehaviour
     {

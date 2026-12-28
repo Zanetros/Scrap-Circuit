@@ -10,10 +10,6 @@ namespace ScrapCircuit.Core
         Music = 2
     }
 
-    /// <summary>
-    /// Centralized runtime audio volume settings with PlayerPrefs persistence
-    /// for Master, Player, Enemies, and Music channels.
-    /// </summary>
     public static class AudioVolumeSettings
     {
         private const string MasterKey = "ScrapCircuit_Vol_Master";

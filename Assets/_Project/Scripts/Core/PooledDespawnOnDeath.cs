@@ -3,10 +3,6 @@ using UnityEngine;
 
 namespace ScrapCircuit.Core
 {
-    /// <summary>
-    /// Handles zero-GC despawning on death by returning the object to an assigned pool callback,
-    /// or deactivating it for reuse instead of calling Destroy().
-    /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(HealthComponent))]
     public sealed class PooledDespawnOnDeath : MonoBehaviour

@@ -3,10 +3,6 @@ using UnityEngine;
 
 namespace ScrapCircuit.Core
 {
-    /// <summary>
-    /// Reusable health component with built-in max-health upgrade support.
-    /// Can be attached to the Player core, enemies, or modular parts.
-    /// </summary>
     [DisallowMultipleComponent]
     public sealed class HealthComponent : MonoBehaviour, IDamageable
     {

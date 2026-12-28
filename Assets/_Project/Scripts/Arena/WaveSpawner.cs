@@ -7,10 +7,6 @@ using UnityEngine.AI;
 
 namespace ScrapCircuit.Arena
 {
-    /// <summary>
-    /// Zero-GC pooled wave spawner with a configurable maximum wave count (default 10)
-    /// and progressively more enemies each wave, randomly picked across all configured enemy types.
-    /// </summary>
     [DisallowMultipleComponent]
     public sealed class WaveSpawner : MonoBehaviour
     {
@@ -222,7 +218,6 @@ namespace ScrapCircuit.Arena
                 return;
             }
 
-            // In-place Fisher-Yates shuffle (zero GC) so every wave picks different spawn locations.
             for (int i = _shuffledSpawnIndices.Length - 1; i > 0; i--)
             {
                 int j = UnityEngine.Random.Range(0, i + 1);

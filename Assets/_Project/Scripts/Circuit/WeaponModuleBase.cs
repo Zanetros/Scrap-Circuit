@@ -2,11 +2,6 @@ using UnityEngine;
 
 namespace ScrapCircuit.Circuit
 {
-    /// <summary>
-    /// Base class for all modular weapons attachable to chassis sockets.
-    /// Each equipped module operates independently so stacking multiple modules
-    /// (including duplicates) naturally combines their effects and damage.
-    /// </summary>
     public abstract class WeaponModuleBase : MonoBehaviour
     {
         protected Transform OwnerRoot { get; private set; }

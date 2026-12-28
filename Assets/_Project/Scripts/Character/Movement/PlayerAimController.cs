@@ -4,10 +4,6 @@ using UnityEngine.InputSystem;
 
 namespace ScrapCircuit.Character
 {
-    /// <summary>
-    /// Resolves planar aim direction from either Mouse cursor (plane raycast)
-    /// or Gamepad right stick (camera-aligned), auto-switching based on last active device.
-    /// </summary>
     [DisallowMultipleComponent]
     public sealed class PlayerAimController : MonoBehaviour, IAimProvider
     {

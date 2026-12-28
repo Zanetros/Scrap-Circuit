@@ -3,10 +3,6 @@ using UnityEngine;
 
 namespace ScrapCircuit.Circuit
 {
-    /// <summary>
-    /// Floating, rotating world pickup dropped by enemies.
-    /// Raises PickupRequested when the player touches it so the UI modal can confirm and pick a socket.
-    /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Collider))]
     public sealed class ModulePickup : MonoBehaviour
@@ -119,7 +115,6 @@ namespace ScrapCircuit.Circuit
 
         private void OnTriggerStay(Collider other)
         {
-            // Allows re-prompting if the player walks back or stays after declineCooldown expires.
             if (_declineCooldownTimer <= 0f && Time.timeScale > 0f)
             {
                 TryPromptPickup(other);
@@ -157,7 +152,6 @@ namespace ScrapCircuit.Circuit
             }
             else if (sockets.TryEquipModule(moduleDefinition))
             {
-                // Fallback if no modal UI listener exists in a test scene.
                 Consume();
             }
         }

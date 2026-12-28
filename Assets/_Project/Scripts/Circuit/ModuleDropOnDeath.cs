@@ -3,10 +3,6 @@ using UnityEngine;
 
 namespace ScrapCircuit.Circuit
 {
-    /// <summary>
-    /// Rolls a configurable drop chance when HealthComponent dies and spawns the enemy's
-    /// modular weapon pickup at the death position.
-    /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(HealthComponent))]
     public sealed class ModuleDropOnDeath : MonoBehaviour

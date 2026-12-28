@@ -6,10 +6,6 @@ using UnityEngine.Pool;
 
 namespace ScrapCircuit.Character
 {
-    /// <summary>
-    /// Medium-cadence pooled projectile shooter for the player's basic attack.
-    /// Supports both tap-to-fire and hold-to-fire on Mouse and Gamepad with zero runtime GC.
-    /// </summary>
     [DisallowMultipleComponent]
     public sealed class PlayerBasicAttack : MonoBehaviour
     {
@@ -217,7 +213,6 @@ namespace ScrapCircuit.Character
                 defaultCapacity: initialPoolSize,
                 maxSize: maxPoolSize);
 
-            // Pre-warm pool so initial combat frames allocate zero objects.
             BasicProjectile[] prewarm = new BasicProjectile[initialPoolSize];
             for (int i = 0; i < initialPoolSize; i++)
             {

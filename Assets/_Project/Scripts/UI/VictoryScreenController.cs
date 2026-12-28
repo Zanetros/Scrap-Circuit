@@ -5,10 +5,6 @@ using UnityEngine.UIElements;
 
 namespace ScrapCircuit.UI
 {
-    /// <summary>
-    /// Celebration screen shown when all waves in WaveSpawner are cleared.
-    /// Freezes gameplay while keeping BGM running, and offers Play Again or Main Menu.
-    /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(UIDocument))]
     public sealed class VictoryScreenController : MonoBehaviour

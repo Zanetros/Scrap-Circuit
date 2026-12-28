@@ -4,11 +4,6 @@ using UnityEngine.UIElements;
 
 namespace ScrapCircuit.UI
 {
-    /// <summary>
-    /// Centered modal triggered when the player contacts a dropped ModulePickup.
-    /// Freezes Time.timeScale, shows module icon/name/damage/range, asks Yes/No,
-    /// and lets the player pick or replace any weapon socket.
-    /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(UIDocument))]
     public sealed class ModulePickupUiController : MonoBehaviour
@@ -243,7 +238,6 @@ namespace ScrapCircuit.UI
             ModulePickup pickup = _activePickup;
             ChassisSocketSystem sockets = _activeSockets;
 
-            // Unpause AudioListener before equipping so the mechanical socket lock-in SFX plays immediately.
             CloseModal();
 
             if (pickup != null && sockets != null && pickup.Definition != null)

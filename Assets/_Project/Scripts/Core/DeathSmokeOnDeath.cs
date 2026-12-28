@@ -2,9 +2,6 @@ using UnityEngine;
 
 namespace ScrapCircuit.Core
 {
-    /// <summary>
-    /// Triggers a pooled light smoke puff at the object's position when HealthComponent dies.
-    /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(HealthComponent))]
     public sealed class DeathSmokeOnDeath : MonoBehaviour
