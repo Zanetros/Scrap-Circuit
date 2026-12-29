@@ -1,4 +1,3 @@
-using ScrapCircuit.Arena;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
@@ -10,8 +9,8 @@ namespace ScrapCircuit.UI
     public sealed class VictoryScreenController : MonoBehaviour
     {
         [Header("References")]
-        [SerializeField] private WaveSpawner waveSpawner;
         [SerializeField] private string mainMenuSceneName = "MainMenu";
+        [SerializeField] private string defaultSubtitle = "Run completed.";
 
         private UIDocument _uiDocument;
         private VisualElement _overlay;
@@ -23,30 +22,16 @@ namespace ScrapCircuit.UI
         private void Awake()
         {
             _uiDocument = GetComponent<UIDocument>();
-            if (waveSpawner == null)
-            {
-                waveSpawner = FindFirstObjectByType<WaveSpawner>();
-            }
         }
 
         private void OnEnable()
         {
             BindElements();
             HideImmediate();
-
-            if (waveSpawner != null)
-            {
-                waveSpawner.AllWavesCleared += OnAllWavesCleared;
-            }
         }
 
         private void OnDisable()
         {
-            if (waveSpawner != null)
-            {
-                waveSpawner.AllWavesCleared -= OnAllWavesCleared;
-            }
-
             UnbindElements();
 
             if (_isShown)
@@ -57,7 +42,7 @@ namespace ScrapCircuit.UI
             }
         }
 
-        private void OnAllWavesCleared()
+        public void ShowVictory(string subtitle = null)
         {
             if (_isShown)
             {
@@ -73,9 +58,9 @@ namespace ScrapCircuit.UI
             Time.timeScale = 0f;
             AudioListener.pause = true;
 
-            if (_subtitleLabel != null && waveSpawner != null)
+            if (_subtitleLabel != null)
             {
-                _subtitleLabel.text = $"All {waveSpawner.MaxWaves} waves defeated.";
+                _subtitleLabel.text = string.IsNullOrWhiteSpace(subtitle) ? defaultSubtitle : subtitle;
             }
 
             _overlay?.RemoveFromClassList("victory-overlay--hidden");

@@ -1,6 +1,5 @@
 using System.Reflection;
 using NUnit.Framework;
-using ScrapCircuit.Arena;
 using ScrapCircuit.Character;
 using ScrapCircuit.Circuit;
 using ScrapCircuit.Combat;
@@ -178,14 +177,6 @@ namespace ScrapCircuit.Tests.EditMode
             Assert.That(_sockets.DashCooldownMultiplier, Is.EqualTo(0.85f).Within(0.001f));
             Assert.That(_motor.EffectiveDashDuration, Is.EqualTo(baseDuration * 1.25f).Within(0.001f));
             Assert.That(_motor.EffectiveDashCooldown, Is.EqualTo(baseCooldown * 0.85f).Within(0.001f));
-        }
-
-        [Test]
-        public void ResolveWeight_AssignsMediumWeightToJetpackEnemy()
-        {
-            GameObject[] prefabs = { _playerHost, _enemyHost };
-            float weight = WaveSpawnSelection.ResolveWeight(prefabs, null, 1, 0.35f, 0.65f);
-            Assert.That(weight, Is.EqualTo(0.65f).Within(0.001f));
         }
 
         private static void SetField(object target, string fieldName, object value)

@@ -10,7 +10,7 @@ namespace ScrapCircuit.UI
     public sealed class MainMenuController : MonoBehaviour
     {
         [Header("Scene Transition")]
-        [SerializeField] private string gameplaySceneName = "Gym_Greybox";
+        [SerializeField] private string gameplaySceneName = "MainHub";
 
         [Header("Menu Music")]
         [SerializeField] private AudioClip menuMusicClip;

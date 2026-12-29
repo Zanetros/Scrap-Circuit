@@ -12,11 +12,10 @@ namespace ScrapCircuit.Core
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void ApplyDefaultFrameRateLimit()
         {
+            QualitySettings.vSyncCount = 1;
 #if UNITY_EDITOR
-            QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = EditorTargetFps;
 #else
-            QualitySettings.vSyncCount = 1;
             Application.targetFrameRate = -1;
 #endif
         }

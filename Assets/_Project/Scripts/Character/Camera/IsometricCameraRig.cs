@@ -52,14 +52,6 @@ namespace ScrapCircuit.Character
             ApplySettings();
         }
 
-        private void LateUpdate()
-        {
-            if (profile != null)
-            {
-                ApplySettings();
-            }
-        }
-
         public void SetProfile(IsometricCameraProfile newProfile)
         {
             profile = newProfile;
