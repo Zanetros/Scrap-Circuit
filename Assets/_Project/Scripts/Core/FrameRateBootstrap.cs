@@ -13,11 +13,7 @@ namespace ScrapCircuit.Core
         private static void ApplyDefaultFrameRateLimit()
         {
             QualitySettings.vSyncCount = 1;
-#if UNITY_EDITOR
-            Application.targetFrameRate = EditorTargetFps;
-#else
             Application.targetFrameRate = -1;
-#endif
         }
 
         public static int ResolveTargetFrameRate(double refreshRateHz)
