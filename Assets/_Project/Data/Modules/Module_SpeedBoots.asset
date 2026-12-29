@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ScrapCircuit.Circuit::ScrapCircuit.Circuit.ModuleDefinition
   moduleId: speed_boots
   displayName: Boost Treads
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 4f8a2b1c9e7d4036b5a1c8e2d7f90412, type: 3}
   allowedSlotCategory: 2
   displayDamage: 0
   damageUnitLabel: 

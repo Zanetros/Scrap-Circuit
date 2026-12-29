@@ -39,6 +39,7 @@ namespace ScrapCircuit.Circuit
         private float _totalMoveSpeedMultiplier = 1f;
         private float _totalDashCooldownMultiplier = 1f;
         private float _totalDashDurationMultiplier = 1f;
+        private int _equippedWeaponCount;
 
         public event Action<int, ModuleDefinition> ModuleEquipped;
 
@@ -46,6 +47,7 @@ namespace ScrapCircuit.Circuit
         public float MoveSpeedMultiplier => _totalMoveSpeedMultiplier;
         public float DashCooldownMultiplier => _totalDashCooldownMultiplier;
         public float DashDurationMultiplier => _totalDashDurationMultiplier;
+        public int EquippedWeaponCount => _equippedWeaponCount;
         public int SocketCount => _socketTransforms != null
             ? _socketTransforms.Length
             : (weaponSocketTransforms != null ? weaponSocketTransforms.Length : 0);
@@ -56,10 +58,7 @@ namespace ScrapCircuit.Circuit
             {
                 if (_equippedModules == null) return 0;
                 int count = 0;
-                for (int i = 0; i < _equippedModules.Length; i++)
-                {
-                    if (_equippedModules[i] != null) count++;
-                }
+                for (int i = 0; i < _equippedModules.Length; i++) if (_equippedModules[i] != null) count++;
                 return count;
             }
         }
@@ -381,11 +380,14 @@ namespace ScrapCircuit.Circuit
         private void RecalculateStats()
         {
             float sum = 0f, speedMult = 1f, dashCdMult = 1f, dashDurMult = 1f;
+            int weaponCount = 0;
             if (_equippedModules != null)
             {
                 for (int i = 0; i < _equippedModules.Length; i++)
                 {
-                    ModuleDefinition def = _equippedModules[i] != null ? _equippedModules[i].Definition : null;
+                    if (_equippedModules[i] == null) continue;
+                    if (GetSocketFireChannel(i) != SocketFireChannel.Passive) weaponCount++;
+                    ModuleDefinition def = _equippedModules[i].Definition;
                     if (def == null) continue;
                     sum += Mathf.Max(0f, def.mass);
                     speedMult *= Mathf.Max(0.1f, def.moveSpeedMultiplier);
@@ -394,6 +396,7 @@ namespace ScrapCircuit.Circuit
                 }
             }
 
+            _equippedWeaponCount = weaponCount;
             _totalAttachedMass = sum;
             _totalMoveSpeedMultiplier = speedMult;
             _totalDashCooldownMultiplier = dashCdMult;

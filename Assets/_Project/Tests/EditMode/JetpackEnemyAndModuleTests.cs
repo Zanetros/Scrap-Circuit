@@ -141,7 +141,8 @@ namespace ScrapCircuit.Tests.EditMode
                 releaseCallback: null);
 
             missile.Tick(0.25f);
-            Assert.That(_playerHealth.CurrentHealth, Is.EqualTo(initialHealth - 45f).Within(0.01f));
+            Assert.That(HomingMissileProjectile.ComputeExpirationDamage(45f), Is.EqualTo(22f));
+            Assert.That(_playerHealth.CurrentHealth, Is.EqualTo(initialHealth - 22f).Within(0.01f));
         }
 
         [Test]

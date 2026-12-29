@@ -45,7 +45,7 @@ namespace ScrapCircuit.Character
         private InputAction _runtimeFallbackRightAttack;
         private float _fireCooldownTimer;
 
-        private bool HasEquippedWeaponModules => _socketSystem != null && _socketSystem.EquippedCount > 0;
+        public bool HasEquippedWeaponModules => _socketSystem != null && _socketSystem.EquippedWeaponCount > 0;
 
         private void Awake()
         {

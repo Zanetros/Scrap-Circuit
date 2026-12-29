@@ -242,8 +242,45 @@ namespace ScrapCircuit.UI
             MenuFocusUtility.ApplyInitialFocus(firstButton, _overlay);
         }
 
+        public static bool TryResolveAutoEquipSocketIndex(
+            ChassisSocketSystem sockets,
+            ModuleDefinition definition,
+            out int socketIndex)
+        {
+            socketIndex = -1;
+            if (sockets == null || definition == null)
+            {
+                return false;
+            }
+
+            if (definition.allowedSlotCategory != ModuleSlotCategory.Back &&
+                definition.allowedSlotCategory != ModuleSlotCategory.Feet)
+            {
+                return false;
+            }
+
+            int socketCount = sockets.SocketCount;
+            for (int i = 0; i < socketCount; i++)
+            {
+                if (sockets.CanEquipInSocket(i, definition))
+                {
+                    socketIndex = i;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private void OnYesClicked()
         {
+            ModuleDefinition definition = _activePickup != null ? _activePickup.Definition : null;
+            if (TryResolveAutoEquipSocketIndex(_activeSockets, definition, out int autoSocketIndex))
+            {
+                OnSocketSelected(autoSocketIndex);
+                return;
+            }
+
             ShowSocketSelectionStep();
         }
 

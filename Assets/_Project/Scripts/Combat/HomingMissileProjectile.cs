@@ -7,6 +7,8 @@ namespace ScrapCircuit.Combat
     [DisallowMultipleComponent]
     public sealed class HomingMissileProjectile : MonoBehaviour
     {
+        public const float ExpirationDamageMultiplier = 0.5f;
+
         private readonly RaycastHit[] _hitBuffer = new RaycastHit[8];
         private readonly Collider[] _overlapBuffer = new Collider[16];
 
@@ -26,6 +28,11 @@ namespace ScrapCircuit.Combat
         public bool IsActive => _active;
         public Vector3 Direction => _direction;
         public float RemainingLifetime => _remainingLifetime;
+
+        public static float ComputeExpirationDamage(float directDamage)
+        {
+            return Mathf.Floor(Mathf.Max(0f, directDamage) * ExpirationDamageMultiplier);
+        }
 
         public void Launch(
             Vector3 position,
@@ -75,7 +82,7 @@ namespace ScrapCircuit.Combat
             _remainingLifetime -= deltaTime;
             if (_remainingLifetime <= 0f)
             {
-                Explode(transform.position);
+                Explode(transform.position, ComputeExpirationDamage(_damage));
                 return;
             }
 
@@ -136,7 +143,7 @@ namespace ScrapCircuit.Combat
                 {
                     Vector3 impactPos = _hitBuffer[closestIdx].point;
                     transform.position = impactPos;
-                    Explode(impactPos);
+                    Explode(impactPos, _damage);
                     return;
                 }
             }
@@ -151,12 +158,12 @@ namespace ScrapCircuit.Combat
                 float directRadius = _hitRadius + 0.45f;
                 if (planarDelta.sqrMagnitude <= directRadius * directRadius)
                 {
-                    Explode(nextPos);
+                    Explode(nextPos, _damage);
                 }
             }
         }
 
-        private void Explode(Vector3 explosionPos)
+        private void Explode(Vector3 explosionPos, float damageAmount)
         {
             if (!_active)
             {
@@ -193,7 +200,7 @@ namespace ScrapCircuit.Combat
                 IDamageable damageable = hitTf.GetComponentInParent<IDamageable>();
                 if (damageable != null && damageable != damagedTarget && !damageable.IsDead)
                 {
-                    damageable.TakeDamage(_damage);
+                    damageable.TakeDamage(damageAmount);
                     damagedTarget = damageable;
                 }
             }
@@ -207,7 +214,7 @@ namespace ScrapCircuit.Combat
                     IDamageable targetDamageable = _target.GetComponent<IDamageable>();
                     if (targetDamageable != null && !targetDamageable.IsDead)
                     {
-                        targetDamageable.TakeDamage(_damage);
+                        targetDamageable.TakeDamage(damageAmount);
                     }
                 }
             }

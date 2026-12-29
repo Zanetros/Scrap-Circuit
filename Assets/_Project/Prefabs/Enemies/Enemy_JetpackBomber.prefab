@@ -132,10 +132,10 @@ MonoBehaviour:
   aimTurnSpeed: 7
   fireCooldown: 3.4
   missileDamage: 45
-  missileSpeed: 10.5
+  missileSpeed: 7.5
   missileTurnSpeedDegrees: 155
   missileLifetime: 3.6
-  missileExplosionRadius: 1.5
+  missileExplosionRadius: 0.8
   missileHitRadius: 0.28
   missileHitMask:
     serializedVersion: 2

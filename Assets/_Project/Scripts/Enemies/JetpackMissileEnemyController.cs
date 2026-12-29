@@ -31,10 +31,10 @@ namespace ScrapCircuit.Enemies
         [SerializeField, Min(1f)] private float aimTurnSpeed = 7f;
         [SerializeField, Min(0.5f)] private float fireCooldown = 3.4f;
         [SerializeField, Min(1f)] private float missileDamage = 45f;
-        [SerializeField, Min(1f)] private float missileSpeed = 10.5f;
+        [SerializeField, Min(1f)] private float missileSpeed = 7.5f;
         [SerializeField, Min(10f)] private float missileTurnSpeedDegrees = 155f;
         [SerializeField, Min(0.5f)] private float missileLifetime = 3.6f;
-        [SerializeField, Min(0.1f)] private float missileExplosionRadius = 1.5f;
+        [SerializeField, Min(0.1f)] private float missileExplosionRadius = 0.8f;
         [SerializeField, Min(0.05f)] private float missileHitRadius = 0.28f;
         [SerializeField] private LayerMask missileHitMask = ~0;
 
