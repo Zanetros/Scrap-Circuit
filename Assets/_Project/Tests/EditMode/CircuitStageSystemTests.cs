@@ -12,21 +12,6 @@ namespace ScrapCircuit.Tests.EditMode
 {
     public sealed class CircuitStageSystemTests
     {
-        private static readonly Vector2Int[] StandardAnchors =
-        {
-            new Vector2Int(5, 1),
-            new Vector2Int(5, 5),
-            new Vector2Int(2, 9),
-            new Vector2Int(8, 9)
-        };
-
-        private static readonly ObstacleSpec[] StandardObstacles =
-        {
-            new ObstacleSpec(0, new Vector2Int(1, 1), 2.2f, 4),
-            new ObstacleSpec(1, new Vector2Int(2, 1), 1.5f, 2),
-            new ObstacleSpec(2, new Vector2Int(2, 2), 1.0f, 1)
-        };
-
         [Test]
         public void StageProgressStore_RequiresKeyAndPersistsToDisk()
         {
@@ -92,78 +77,46 @@ namespace ScrapCircuit.Tests.EditMode
         }
 
         [Test]
-        public void RoomLayoutGenerator_AlwaysPreservesConnectivityAndDisjointCells()
+        public void RoomPoolSelector_DrawsWithoutRepetitionAndAvoidsImmediateRepeatAcrossCycles()
         {
-            for (int seed = 500; seed < 525; seed++)
+            var selector = new RoomPoolSelector(poolSize: 4, seed: 2026);
+
+            var firstCycle = new HashSet<int>();
+            int lastFirstCycle = -1;
+            for (int i = 0; i < 4; i++)
             {
-                var request = new RoomLayoutRequest
-                {
-                    Width = 11,
-                    Height = 11,
-                    Seed = seed,
-                    Anchors = StandardAnchors,
-                    AnchorClearance = 1,
-                    Obstacles = StandardObstacles,
-                    MinObstacles = 5,
-                    MaxObstacles = 8,
-                    MaxObstacleCoverage = 0.22f,
-                    SpawnCount = 7,
-                    MinSpawnDistanceFromEntry = 3,
-                    HazardCount = 3
-                };
-
-                RoomLayout layout = RoomLayoutGenerator.Generate(request);
-                Assert.That(RoomLayoutGenerator.AreAnchorsConnected(layout, StandardAnchors), Is.True, $"Seed {seed} disconnected");
-                Assert.That(layout.Obstacles.Count, Is.GreaterThan(0));
-                Assert.That(layout.SpawnCells.Count, Is.EqualTo(7));
-                Assert.That(layout.HazardCells.Count, Is.EqualTo(3));
-
-                var hazardSet = new HashSet<Vector2Int>(layout.HazardCells);
-                for (int i = 0; i < layout.SpawnCells.Count; i++)
-                {
-                    Vector2Int cell = layout.SpawnCells[i];
-                    Assert.That(layout.GetCell(cell.x, cell.y), Is.EqualTo(RoomCellState.Empty));
-                    Assert.That(hazardSet.Contains(cell), Is.False);
-                }
+                int index = selector.DrawNextIndex();
+                Assert.That(index, Is.InRange(0, 3));
+                Assert.That(firstCycle.Add(index), Is.True, "Room repeated within the same cycle.");
+                lastFirstCycle = index;
             }
+
+            int firstOfSecondCycle = selector.DrawNextIndex();
+            Assert.That(firstOfSecondCycle, Is.Not.EqualTo(lastFirstCycle), "Reshuffle should avoid immediate back-to-back repeat.");
+
+            var singlePool = new RoomPoolSelector(poolSize: 1, seed: 42);
+            Assert.That(singlePool.DrawNextIndex(), Is.EqualTo(0));
+            Assert.That(singlePool.DrawNextIndex(), Is.EqualTo(0));
+
+            var emptyPool = new RoomPoolSelector(poolSize: 0, seed: 42);
+            Assert.That(emptyPool.DrawNextIndex(), Is.EqualTo(-1));
         }
 
         [Test]
-        public void RoomLayoutGenerator_IsDeterministicPerSeedAndVariesAcrossSeeds()
+        public void RoomPoolSelector_IsDeterministicPerSeedAndVariesAcrossSeeds()
         {
-            var reqA = new RoomLayoutRequest
-            {
-                Width = 11,
-                Height = 11,
-                Seed = 12345,
-                Anchors = StandardAnchors,
-                AnchorClearance = 1,
-                Obstacles = StandardObstacles,
-                MinObstacles = 5,
-                MaxObstacles = 8,
-                MaxObstacleCoverage = 0.2f,
-                SpawnCount = 6,
-                MinSpawnDistanceFromEntry = 3,
-                HazardCount = 2
-            };
+            var a1 = new RoomPoolSelector(poolSize: 6, seed: 12345);
+            var a2 = new RoomPoolSelector(poolSize: 6, seed: 12345);
+            var b = new RoomPoolSelector(poolSize: 6, seed: 99991);
 
-            RoomLayout first = RoomLayoutGenerator.Generate(reqA);
-            RoomLayout duplicate = RoomLayoutGenerator.Generate(reqA);
-            reqA.Seed = 99991;
-            RoomLayout different = RoomLayoutGenerator.Generate(reqA);
-
-            Assert.That(duplicate.Obstacles.Count, Is.EqualTo(first.Obstacles.Count));
-            for (int i = 0; i < first.Obstacles.Count; i++)
+            bool anyDiff = false;
+            for (int i = 0; i < 6; i++)
             {
-                Assert.That(duplicate.Obstacles[i].Origin, Is.EqualTo(first.Obstacles[i].Origin));
-                Assert.That(duplicate.Obstacles[i].PoolIndex, Is.EqualTo(first.Obstacles[i].PoolIndex));
-            }
-
-            bool anyDiff = different.Obstacles.Count != first.Obstacles.Count;
-            for (int i = 0; !anyDiff && i < first.Obstacles.Count; i++)
-            {
-                if (different.Obstacles[i].Origin != first.Obstacles[i].Origin ||
-                    different.Obstacles[i].PoolIndex != first.Obstacles[i].PoolIndex)
+                int v1 = a1.DrawNextIndex();
+                int v2 = a2.DrawNextIndex();
+                int vb = b.DrawNextIndex();
+                Assert.That(v2, Is.EqualTo(v1));
+                if (vb != v1)
                 {
                     anyDiff = true;
                 }
@@ -173,43 +126,60 @@ namespace ScrapCircuit.Tests.EditMode
         }
 
         [Test]
-        public void RoomLayoutGenerator_RespectsObstaclePaddingFromPerimeterAndNeighbors()
+        public void RoomPoolSelector_PickDistinctIndicesReturnsUniqueClampedSubset()
         {
-            var req = new RoomLayoutRequest
+            int[] picked = RoomPoolSelector.PickDistinctIndices(totalCount: 10, desiredCount: 4, seed: 777);
+            Assert.That(picked.Length, Is.EqualTo(4));
+
+            var unique = new HashSet<int>(picked);
+            Assert.That(unique.Count, Is.EqualTo(4));
+            for (int i = 0; i < picked.Length; i++)
             {
-                Width = 13,
-                Height = 13,
-                Seed = 7777,
-                Anchors = new[] { new Vector2Int(6, 1), new Vector2Int(6, 6), new Vector2Int(3, 11), new Vector2Int(9, 11) },
-                AnchorClearance = 2,
-                Obstacles = StandardObstacles,
-                MinObstacles = 3,
-                MaxObstacles = 5,
-                MaxObstacleCoverage = 0.12f,
-                ObstaclePadding = 1,
-                SpawnCount = 6,
-                MinSpawnDistanceFromEntry = 3,
-                HazardCount = 2
-            };
+                Assert.That(picked[i], Is.InRange(0, 9));
+            }
 
-            RoomLayout layout = RoomLayoutGenerator.Generate(req);
-            Assert.That(layout.Obstacles.Count, Is.GreaterThan(0));
+            int[] clamped = RoomPoolSelector.PickDistinctIndices(totalCount: 3, desiredCount: 8, seed: 777);
+            Assert.That(clamped.Length, Is.EqualTo(3));
+        }
 
-            for (int i = 0; i < layout.Obstacles.Count; i++)
+        [Test]
+        public void RoomShell_ResolvesConfiguredAnchorsAndFallbacks()
+        {
+            var host = new GameObject("RoomShellTestHost");
+            try
             {
-                PlacedObstacle a = layout.Obstacles[i];
-                Assert.That(a.Origin.x, Is.GreaterThanOrEqualTo(1));
-                Assert.That(a.Origin.y, Is.GreaterThanOrEqualTo(1));
-                Assert.That(a.Origin.x + a.Footprint.x, Is.LessThanOrEqualTo(layout.Width - 1));
-                Assert.That(a.Origin.y + a.Footprint.y, Is.LessThanOrEqualTo(layout.Height - 1));
+                RoomShell shell = host.AddComponent<RoomShell>();
+                Assert.That(shell.GetExtractionPosition(0f), Is.EqualTo(shell.GetEntryPosition(0f)));
 
-                for (int j = i + 1; j < layout.Obstacles.Count; j++)
-                {
-                    PlacedObstacle b = layout.Obstacles[j];
-                    bool separatedX = (a.Origin.x + a.Footprint.x + 1 <= b.Origin.x) || (b.Origin.x + b.Footprint.x + 1 <= a.Origin.x);
-                    bool separatedY = (a.Origin.y + a.Footprint.y + 1 <= b.Origin.y) || (b.Origin.y + b.Footprint.y + 1 <= a.Origin.y);
-                    Assert.That(separatedX || separatedY, Is.True, "Obstacles should keep at least 1 empty cell between them.");
-                }
+                Transform entry = new GameObject("Entry").transform;
+                entry.SetParent(host.transform, false);
+                entry.localPosition = new Vector3(1f, 0f, -7f);
+
+                Transform reward = new GameObject("Reward").transform;
+                reward.SetParent(host.transform, false);
+                reward.localPosition = new Vector3(0f, 0f, 2f);
+
+                Transform repair = new GameObject("Repair").transform;
+                repair.SetParent(host.transform, false);
+                repair.localPosition = new Vector3(-2f, 0f, -3f);
+
+                Transform boss = new GameObject("Boss").transform;
+                boss.SetParent(host.transform, false);
+                boss.localPosition = new Vector3(0f, 0f, 8f);
+
+                shell.ConfigureAnchors(entry, reward, null, boss, repair, new[] { reward }, new[] { repair });
+
+                Assert.That(shell.GetEntryPosition(0.5f), Is.EqualTo(new Vector3(1f, 0.5f, -7f)));
+                Assert.That(shell.GetRewardPosition(0.75f), Is.EqualTo(new Vector3(0f, 0.75f, 2f)));
+                Assert.That(shell.GetExtractionPosition(0f), Is.EqualTo(new Vector3(1f, 0f, -7f)));
+                Assert.That(shell.GetRepairStationPosition(0f), Is.EqualTo(new Vector3(-2f, 0f, -3f)));
+                Assert.That(shell.GetBossSpawnPosition(0f), Is.EqualTo(new Vector3(0f, 0f, 8f)));
+                Assert.That(shell.EnemySpawnPoints.Count, Is.EqualTo(1));
+                Assert.That(shell.HazardSlots.Count, Is.EqualTo(1));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(host);
             }
         }
 
@@ -258,6 +228,50 @@ namespace ScrapCircuit.Tests.EditMode
             finally
             {
                 UnityEngine.Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
+        public void RoomHazardPress_DamagesEnemiesAndPlayerWithConfiguredValues()
+        {
+            var pressObj = new GameObject("PressTestHost");
+            var enemyObj = new GameObject("EnemyTestHost");
+            var playerObj = new GameObject("PlayerTestHost");
+            try
+            {
+                pressObj.transform.position = Vector3.zero;
+                RoomHazardPress press = pressObj.AddComponent<RoomHazardPress>();
+
+                enemyObj.transform.position = new Vector3(0.5f, 0f, 0f);
+                CapsuleCollider enemyCol = enemyObj.AddComponent<CapsuleCollider>();
+                enemyCol.center = new Vector3(0f, 0.9f, 0f);
+                enemyCol.radius = 0.5f;
+                enemyCol.height = 1.8f;
+                HealthComponent enemyHealth = enemyObj.AddComponent<HealthComponent>();
+
+                playerObj.tag = PlayerLocator.PlayerTag;
+                playerObj.transform.position = new Vector3(-0.5f, 0f, 0f);
+                CapsuleCollider playerCol = playerObj.AddComponent<CapsuleCollider>();
+                playerCol.center = new Vector3(0f, 0.9f, 0f);
+                playerCol.radius = 0.5f;
+                playerCol.height = 1.8f;
+                HealthComponent playerHealth = playerObj.AddComponent<HealthComponent>();
+
+                Physics.SyncTransforms();
+
+                float enemyBefore = enemyHealth.CurrentHealth;
+                float playerBefore = playerHealth.CurrentHealth;
+
+                press.TriggerSlamImpact();
+
+                Assert.That(enemyHealth.CurrentHealth, Is.EqualTo(Mathf.Max(0f, enemyBefore - press.EnemyDamage)).Within(0.01f));
+                Assert.That(playerHealth.CurrentHealth, Is.EqualTo(Mathf.Max(0f, playerBefore - press.PlayerDamage)).Within(0.01f));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(pressObj);
+                UnityEngine.Object.DestroyImmediate(enemyObj);
+                UnityEngine.Object.DestroyImmediate(playerObj);
             }
         }
     }

@@ -16,7 +16,6 @@ GameObject:
   - component: {fileID: 110007}
   - component: {fileID: 110008}
   - component: {fileID: 110009}
-  - component: {fileID: 110010}
   m_Layer: 0
   m_Name: Enemy_JetpackBomber
   m_TagString: Untagged
@@ -170,20 +169,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 08d6297cbdc089a46ab67ebb327a086b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ScrapCircuit.Core::ScrapCircuit.Core.DeathSmokeOnDeath
---- !u!114 &110010
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 110001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8fc250113fd25604c8b038731d916581, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ScrapCircuit.Circuit::ScrapCircuit.Circuit.ModuleDropOnDeath
-  moduleToDrop: {fileID: 11400000, guid: 7e3f61b9c4d89520a167f381ad2c9564, type: 2}
-  dropChance: 0.45
 --- !u!1 &120001
 GameObject:
   m_ObjectHideFlags: 0

@@ -40,16 +40,16 @@ namespace ScrapCircuit.Arena
             EnemySpawnOption[] options = stage.BuildEnemyOptions();
             float budget = stage.GetEnemyBudget(runState.CurrentRoomIndex, runState.CurrentBus, runState.IsOverloaded);
             List<int> planned = EnemyBudgetPlanner.Plan(options, budget, runState.CurrentRoomIndex, stage.MaxEnemiesPerRoom, roomSeed ^ 0x71E3);
-            IReadOnlyList<Vector2Int> spawnCells = room.Layout.SpawnCells;
+            List<Vector3> spawnPositions = CollectSpawnPositions(room.Shell, planned.Count, roomSeed ^ 0x3D17);
 
-            int count = Mathf.Min(planned.Count, spawnCells.Count);
+            int count = Mathf.Min(planned.Count, spawnPositions.Count);
             if (count == 0)
             {
                 EncounterCleared?.Invoke();
                 yield break;
             }
 
-            Vector3[] positions = AcquireIndicators(room.Shell, spawnCells, count);
+            Vector3[] positions = AcquireIndicators(spawnPositions, count);
             yield return RunTelegraph(stage.SpawnTelegraphDuration);
             ReleaseAllIndicators();
 
@@ -78,7 +78,7 @@ namespace ScrapCircuit.Arena
                 yield break;
             }
 
-            Vector3 bossPos = SampleOnNavMesh(room.Shell.CellToWorld(room.Shell.BossSpawnCell, 0f), 3f);
+            Vector3 bossPos = SampleOnNavMesh(room.Shell.GetBossSpawnPosition(0f), 3f);
             Color bossColor = CircuitBusInfo.GetColor(dominantBus);
             EnemySpawnIndicator indicator = _indicatorPool.Acquire(1.8f, 0.05f, bossColor, new Color(bossColor.r, bossColor.g, bossColor.b, 0.25f));
             indicator.Show(bossPos);
@@ -94,12 +94,47 @@ namespace ScrapCircuit.Arena
             AliveCountChanged?.Invoke(_activeEnemies.Count);
         }
 
-        private Vector3[] AcquireIndicators(RoomShell shell, IReadOnlyList<Vector2Int> cells, int count)
+        private static List<Vector3> CollectSpawnPositions(RoomShell shell, int desiredCount, int seed)
+        {
+            var validPoints = new List<Vector3>();
+            IReadOnlyList<Transform> markers = shell.EnemySpawnPoints;
+
+            for (int i = 0; i < markers.Count; i++)
+            {
+                if (markers[i] != null)
+                {
+                    Vector3 pos = markers[i].position;
+                    validPoints.Add(new Vector3(pos.x, 0f, pos.z));
+                }
+            }
+
+            if (validPoints.Count == 0)
+            {
+                Vector3 center = shell.GetRewardPosition(0f);
+                int fallbackCount = Mathf.Max(1, desiredCount);
+                for (int i = 0; i < fallbackCount; i++)
+                {
+                    float angle = (Mathf.PI * 2f * i) / fallbackCount;
+                    validPoints.Add(center + new Vector3(Mathf.Cos(angle) * 4.5f, 0f, Mathf.Sin(angle) * 4.5f));
+                }
+            }
+
+            int[] chosen = RoomPoolSelector.PickDistinctIndices(validPoints.Count, desiredCount, seed);
+            var result = new List<Vector3>(chosen.Length);
+            for (int i = 0; i < chosen.Length; i++)
+            {
+                result.Add(validPoints[chosen[i]]);
+            }
+
+            return result;
+        }
+
+        private Vector3[] AcquireIndicators(IReadOnlyList<Vector3> rawPositions, int count)
         {
             var positions = new Vector3[count];
             for (int i = 0; i < count; i++)
             {
-                Vector3 pos = SampleOnNavMesh(shell.CellToWorld(cells[i], 0f), 2f);
+                Vector3 pos = SampleOnNavMesh(rawPositions[i], 2f);
                 positions[i] = pos;
                 EnemySpawnIndicator indicator = _indicatorPool.Acquire(1.05f, 0.04f, new Color(1f, 0.3f, 0.14f, 0.92f), new Color(1f, 0.25f, 0.12f, 0.28f));
                 indicator.Show(pos);

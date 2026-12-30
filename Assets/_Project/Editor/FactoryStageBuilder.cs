@@ -56,10 +56,18 @@ namespace ScrapCircuit.EditorTools
             BossKeyPickup keyPrefab = FactoryStagePrefabFactory.BuildBossKeyPrefab($"{ArenaPrefabsRoot}/Pickup_BossKey.prefab", goldMat);
             ExtractionPad extractionPrefab = FactoryStagePrefabFactory.BuildExtractionPadPrefab($"{ArenaPrefabsRoot}/Pad_Extraction.prefab", accentMat);
 
-            RoomShell squareShell = FactoryStagePrefabFactory.BuildRoomShellPrefab($"{ShellsRoot}/Shell_Factory_Square.prefab", "Shell_Factory_Square", new Vector2Int(11, 11), 2.15f, false, floorMat, wallMat, accentMat, wallMat);
-            RoomShell wideShell = FactoryStagePrefabFactory.BuildRoomShellPrefab($"{ShellsRoot}/Shell_Factory_Wide.prefab", "Shell_Factory_Wide", new Vector2Int(13, 11), 2.15f, false, floorMat, wallMat, accentMat, wallMat);
-            RoomShell longShell = FactoryStagePrefabFactory.BuildRoomShellPrefab($"{ShellsRoot}/Shell_Factory_Long.prefab", "Shell_Factory_Long", new Vector2Int(11, 13), 2.15f, false, floorMat, wallMat, accentMat, wallMat);
-            RoomShell bossShell = FactoryStagePrefabFactory.BuildRoomShellPrefab($"{ShellsRoot}/Shell_Factory_Boss.prefab", "Shell_Factory_Boss", new Vector2Int(13, 13), 2.15f, true, floorMat, wallMat, accentMat, wallMat);
+            RoomShell squareShell = FactoryStagePrefabFactory.BuildHandcraftedRoomPrefab(
+                FactoryRoomPresets.CreateCourtyardSquare($"{ShellsRoot}/Shell_Factory_Square.prefab", pillar, crates),
+                floorMat, wallMat, accentMat, wallMat);
+            RoomShell wideShell = FactoryStagePrefabFactory.BuildHandcraftedRoomPrefab(
+                FactoryRoomPresets.CreateAssemblyWide($"{ShellsRoot}/Shell_Factory_Wide.prefab", conveyor, crates, pillar),
+                floorMat, wallMat, accentMat, wallMat);
+            RoomShell longShell = FactoryStagePrefabFactory.BuildHandcraftedRoomPrefab(
+                FactoryRoomPresets.CreateMachineryLong($"{ShellsRoot}/Shell_Factory_Long.prefab", machinery, pillar, crates),
+                floorMat, wallMat, accentMat, wallMat);
+            RoomShell bossShell = FactoryStagePrefabFactory.BuildHandcraftedRoomPrefab(
+                FactoryRoomPresets.CreateSupervisorBoss($"{ShellsRoot}/Shell_Factory_Boss.prefab", pillar),
+                floorMat, wallMat, accentMat, wallMat);
 
             BasicProjectile rivetProj = AssetDatabase.LoadAssetAtPath<BasicProjectile>("Assets/_Project/Prefabs/Combat/Projectile_Rivet.prefab");
             GameObject scrapOrb = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/Enemy_ScrapOrb.prefab");
@@ -68,13 +76,6 @@ namespace ScrapCircuit.EditorTools
             StageDefinition stageDef = CreateOrUpdateStageDefinition(
                 new[] { squareShell, wideShell, longShell },
                 bossShell,
-                new[]
-                {
-                    new StageObstacleEntry { prefab = pillar, footprint = new Vector2Int(1, 1), weight = 2.4f, maxPerRoom = 4 },
-                    new StageObstacleEntry { prefab = crates, footprint = new Vector2Int(1, 1), weight = 2.0f, maxPerRoom = 4 },
-                    new StageObstacleEntry { prefab = conveyor, footprint = new Vector2Int(2, 1), weight = 1.4f, maxPerRoom = 2 },
-                    new StageObstacleEntry { prefab = machinery, footprint = new Vector2Int(2, 2), weight = 0.9f, maxPerRoom = 1 }
-                },
                 bossPrefab,
                 pressPrefab,
                 repairPrefab,
@@ -94,9 +95,8 @@ namespace ScrapCircuit.EditorTools
         }
 
         private static StageDefinition CreateOrUpdateStageDefinition(
-            RoomShell[] shells,
-            RoomShell bossShell,
-            StageObstacleEntry[] obstacles,
+            RoomShell[] rooms,
+            RoomShell bossRoom,
             GameObject bossPrefab,
             RoomHazardPress pressPrefab,
             RoomRepairStation repairPrefab,
@@ -130,15 +130,9 @@ namespace ScrapCircuit.EditorTools
             so.FindProperty("requiredUnlockKeyId").stringValue = string.Empty;
             so.FindProperty("bossRewardKeyId").stringValue = "key_factory_boss";
             so.FindProperty("normalRoomCount").intValue = 5;
-            so.FindProperty("minObstaclesPerRoom").intValue = 3;
-            so.FindProperty("maxObstaclesPerRoom").intValue = 5;
-            so.FindProperty("maxObstacleCoverage").floatValue = 0.1f;
-            so.FindProperty("anchorClearanceRadius").intValue = 1;
-            so.FindProperty("obstaclePadding").intValue = 1;
 
-            SetObjectArray(so.FindProperty("roomShellPrefabs"), shells);
-            so.FindProperty("bossRoomShellPrefab").objectReferenceValue = bossShell;
-            SetObstacleArray(so.FindProperty("obstaclePool"), obstacles);
+            SetObjectArray(so.FindProperty("roomPrefabs"), rooms);
+            so.FindProperty("bossRoomPrefab").objectReferenceValue = bossRoom;
             SetEnemyArray(so.FindProperty("enemyPool"), enemies);
             so.FindProperty("bossEnemyPrefab").objectReferenceValue = bossPrefab;
             so.FindProperty("hydraulicPressPrefab").objectReferenceValue = pressPrefab;
@@ -339,19 +333,6 @@ namespace ScrapCircuit.EditorTools
             for (int i = 0; i < values.Length; i++)
             {
                 prop.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
-            }
-        }
-
-        private static void SetObstacleArray(SerializedProperty prop, StageObstacleEntry[] values)
-        {
-            prop.arraySize = values.Length;
-            for (int i = 0; i < values.Length; i++)
-            {
-                SerializedProperty el = prop.GetArrayElementAtIndex(i);
-                el.FindPropertyRelative("prefab").objectReferenceValue = values[i].prefab;
-                el.FindPropertyRelative("footprint").vector2IntValue = values[i].footprint;
-                el.FindPropertyRelative("weight").floatValue = values[i].weight;
-                el.FindPropertyRelative("maxPerRoom").intValue = values[i].maxPerRoom;
             }
         }
 

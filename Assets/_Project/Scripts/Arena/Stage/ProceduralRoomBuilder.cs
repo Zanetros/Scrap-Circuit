@@ -7,14 +7,12 @@ namespace ScrapCircuit.Arena
     public sealed class BuiltRoomInstance
     {
         public RoomShell Shell { get; }
-        public RoomLayout Layout { get; }
         public List<RoomHazardPress> Hazards { get; } = new List<RoomHazardPress>();
         public RoomRepairStation RepairStation { get; set; }
 
-        public BuiltRoomInstance(RoomShell shell, RoomLayout layout)
+        public BuiltRoomInstance(RoomShell shell)
         {
             Shell = shell;
-            Layout = layout;
         }
     }
 
@@ -25,6 +23,7 @@ namespace ScrapCircuit.Arena
 
         public BuiltRoomInstance BuildRoom(
             StageDefinition stage,
+            RoomShell roomPrefab,
             int roomSeed,
             CircuitBusType activeBus,
             bool isOverloaded,
@@ -34,16 +33,15 @@ namespace ScrapCircuit.Arena
         {
             ClearCurrentRoom();
 
-            RoomShell shellPrefab = PickShellPrefab(stage, roomSeed, isBossRoom);
-            if (shellPrefab == null)
+            if (roomPrefab == null)
             {
                 Debug.LogError("[ProceduralRoomBuilder] Missing RoomShell prefab in StageDefinition.");
                 return null;
             }
 
             Transform parent = EnsureContainer();
-            RoomShell shell = Instantiate(shellPrefab, Vector3.zero, Quaternion.identity, parent);
-            shell.name = isBossRoom ? "ActiveRoom_Boss" : $"ActiveRoom_Seed_{roomSeed}";
+            RoomShell shell = Instantiate(roomPrefab, Vector3.zero, Quaternion.identity, parent);
+            shell.name = isBossRoom ? $"ActiveRoom_Boss_{roomPrefab.name}" : $"ActiveRoom_{roomPrefab.name}_{roomSeed}";
 
             CircuitBusType effectiveBus = isBossRoom ? bossDominantBus : activeBus;
             CircuitBusProfile busProfile = CircuitBusInfo.GetProfile(effectiveBus);
@@ -52,32 +50,13 @@ namespace ScrapCircuit.Arena
             shell.SetRoutingPanelActive(false);
             shell.ApplyBossSocketHistory(routedHistory);
 
-            int hazardCount = busProfile.SpawnsHydraulicHazards && stage.HydraulicPressPrefab != null
+            var instance = new BuiltRoomInstance(shell);
+
+            int desiredHazards = busProfile.SpawnsHydraulicHazards && stage.HydraulicPressPrefab != null
                 ? (isBossRoom ? 3 : (isOverloaded ? 4 : 2))
                 : 0;
 
-            var request = new RoomLayoutRequest
-            {
-                Width = shell.GridSize.x,
-                Height = shell.GridSize.y,
-                Seed = roomSeed,
-                Anchors = shell.GetAnchors(isBossRoom),
-                AnchorClearance = stage.AnchorClearanceRadius,
-                Obstacles = stage.BuildObstacleSpecs(),
-                MinObstacles = isBossRoom ? Mathf.Min(2, stage.MinObstaclesPerRoom) : stage.MinObstaclesPerRoom,
-                MaxObstacles = isBossRoom ? Mathf.Min(3, stage.MaxObstaclesPerRoom) : stage.MaxObstaclesPerRoom,
-                MaxObstacleCoverage = isBossRoom ? 0.08f : stage.MaxObstacleCoverage,
-                ObstaclePadding = stage.ObstaclePadding,
-                SpawnCount = isBossRoom ? 4 : stage.MaxEnemiesPerRoom,
-                MinSpawnDistanceFromEntry = 3,
-                HazardCount = hazardCount
-            };
-
-            RoomLayout layout = RoomLayoutGenerator.Generate(request);
-            var instance = new BuiltRoomInstance(shell, layout);
-
-            SpawnObstacles(stage, shell, layout, roomSeed);
-            SpawnHazards(stage, instance, isOverloaded && !isBossRoom);
+            SpawnHazards(stage, instance, desiredHazards, roomSeed, isOverloaded && !isBossRoom);
             SpawnRepairStationIfNeeded(stage, instance, busProfile.SpawnsRepairStation, !isBossRoom && isOverloaded);
 
             Physics.SyncTransforms();
@@ -119,68 +98,36 @@ namespace ScrapCircuit.Arena
             return roomContainer;
         }
 
-        private static RoomShell PickShellPrefab(StageDefinition stage, int seed, bool isBossRoom)
+        private static void SpawnHazards(
+            StageDefinition stage,
+            BuiltRoomInstance instance,
+            int desiredCount,
+            int roomSeed,
+            bool overloaded)
         {
-            if (isBossRoom && stage.BossRoomShellPrefab != null)
-            {
-                return stage.BossRoomShellPrefab;
-            }
-
-            RoomShell[] shells = stage.RoomShellPrefabs;
-            if (shells == null || shells.Length == 0)
-            {
-                return stage.BossRoomShellPrefab;
-            }
-
-            var rng = new System.Random(seed ^ 0x1337);
-            return shells[rng.Next(0, shells.Length)];
-        }
-
-        private static void SpawnObstacles(StageDefinition stage, RoomShell shell, RoomLayout layout, int seed)
-        {
-            StageObstacleEntry[] pool = stage.ObstaclePool;
-            if (pool == null || pool.Length == 0)
+            if (desiredCount <= 0 || stage.HydraulicPressPrefab == null)
             {
                 return;
             }
 
-            var rng = new System.Random(seed ^ 0x42F9);
-            Transform root = shell.DynamicContentRoot;
-
-            for (int i = 0; i < layout.Obstacles.Count; i++)
-            {
-                PlacedObstacle placed = layout.Obstacles[i];
-                if (placed.PoolIndex < 0 || placed.PoolIndex >= pool.Length)
-                {
-                    continue;
-                }
-
-                GameObject prefab = pool[placed.PoolIndex].prefab;
-                if (prefab == null)
-                {
-                    continue;
-                }
-
-                Vector3 worldCenter = shell.FootprintToWorldCenter(placed.Origin, placed.Footprint, 0f);
-                Quaternion rotation = placed.Footprint.x == placed.Footprint.y
-                    ? Quaternion.Euler(0f, rng.Next(0, 4) * 90f, 0f)
-                    : Quaternion.identity;
-
-                Instantiate(prefab, worldCenter, rotation, root);
-            }
-        }
-
-        private static void SpawnHazards(StageDefinition stage, BuiltRoomInstance instance, bool overloaded)
-        {
-            if (stage.HydraulicPressPrefab == null || instance.Layout.HazardCells.Count == 0)
+            IReadOnlyList<Transform> slots = instance.Shell.HazardSlots;
+            if (slots.Count == 0)
             {
                 return;
             }
 
+            int[] chosenIndices = RoomPoolSelector.PickDistinctIndices(slots.Count, desiredCount, roomSeed ^ 0x2B91);
             Transform root = instance.Shell.DynamicContentRoot;
-            for (int i = 0; i < instance.Layout.HazardCells.Count; i++)
+
+            for (int i = 0; i < chosenIndices.Length; i++)
             {
-                Vector3 pos = instance.Shell.CellToWorld(instance.Layout.HazardCells[i], 0f);
+                Transform slot = slots[chosenIndices[i]];
+                if (slot == null)
+                {
+                    continue;
+                }
+
+                Vector3 pos = new Vector3(slot.position.x, 0f, slot.position.z);
                 RoomHazardPress press = Instantiate(stage.HydraulicPressPrefab, pos, Quaternion.identity, root);
                 press.ConfigureOverload(overloaded, 0.7f + i * 0.55f);
                 instance.Hazards.Add(press);
@@ -198,7 +145,7 @@ namespace ScrapCircuit.Arena
                 return;
             }
 
-            Vector3 pos = instance.Shell.CellToWorld(instance.Shell.PanelCell, 0f) + new Vector3(0f, 0f, -1.6f);
+            Vector3 pos = instance.Shell.GetRepairStationPosition(0f);
             RoomRepairStation station = Instantiate(stage.RepairStationPrefab, pos, Quaternion.identity, instance.Shell.DynamicContentRoot);
             station.ConfigureOverload(isOverloaded);
             instance.RepairStation = station;

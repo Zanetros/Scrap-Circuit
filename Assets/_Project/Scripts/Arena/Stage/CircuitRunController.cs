@@ -15,6 +15,7 @@ namespace ScrapCircuit.Arena
 
         private RoomEncounterSpawner _spawner;
         private CircuitRunState _runState;
+        private RoomPoolSelector _roomPoolSelector;
         private BuiltRoomInstance _currentRoom;
         private Coroutine _spawnRoutine;
         private ExtractionPad _activeExtraction;
@@ -67,6 +68,8 @@ namespace ScrapCircuit.Arena
         public void StartRun(int seed)
         {
             _runState = new CircuitRunState(stageDefinition.NormalRoomCount, seed);
+            int poolCount = stageDefinition.RoomPrefabs != null ? stageDefinition.RoomPrefabs.Length : 0;
+            _roomPoolSelector = new RoomPoolSelector(poolCount, seed);
             _isBossDefeated = false;
             _isKeyCollected = false;
             LoadCurrentRoom();
@@ -89,9 +92,11 @@ namespace ScrapCircuit.Arena
 
             int roomSeed = _runState.GetRoomSeed(_runState.CurrentRoomIndex);
             CircuitBusType dominantBus = _runState.GetDominantBus();
+            RoomShell selectedRoomPrefab = SelectRoomPrefab(_runState.IsBossRoom);
 
             _currentRoom = roomBuilder.BuildRoom(
                 stageDefinition,
+                selectedRoomPrefab,
                 roomSeed,
                 _runState.CurrentBus,
                 _runState.IsOverloaded,
@@ -108,6 +113,31 @@ namespace ScrapCircuit.Arena
             _spawnRoutine = StartCoroutine(_runState.IsBossRoom
                 ? _spawner.SpawnBoss(stageDefinition, _currentRoom, dominantBus)
                 : _spawner.SpawnNormalRoom(stageDefinition, _currentRoom, _runState, roomSeed));
+        }
+
+        private RoomShell SelectRoomPrefab(bool isBossRoom)
+        {
+            if (isBossRoom)
+            {
+                return stageDefinition.BossRoomPrefab;
+            }
+
+            RoomShell[] pool = stageDefinition.RoomPrefabs;
+            if (pool == null || pool.Length == 0)
+            {
+                return stageDefinition.BossRoomPrefab;
+            }
+
+            for (int attempts = 0; attempts < pool.Length; attempts++)
+            {
+                int index = _roomPoolSelector.DrawNextIndex();
+                if (index >= 0 && index < pool.Length && pool[index] != null)
+                {
+                    return pool[index];
+                }
+            }
+
+            return stageDefinition.BossRoomPrefab;
         }
 
         private void OnEncounterCleared()
@@ -130,7 +160,7 @@ namespace ScrapCircuit.Arena
             CircuitBusProfile activeProfile = CircuitBusInfo.GetProfile(_runState.CurrentBus);
             if (_runState.IsOverloaded && activeProfile.DropsBonusModuleOnOverload)
             {
-                SpawnBonusModuleDrop(_currentRoom.Shell.CellToWorld(_currentRoom.Shell.PanelCell, 0.75f));
+                SpawnBonusModuleDrop(_currentRoom.Shell.GetRewardPosition(0.75f));
             }
 
             _currentRoom.Shell.SetRoutingPanelActive(true);
@@ -161,7 +191,7 @@ namespace ScrapCircuit.Arena
             CircuitBusProfile dominantProfile = CircuitBusInfo.GetProfile(_runState.GetDominantBus());
             if (dominantProfile.DropsBonusModuleOnBoss)
             {
-                SpawnBonusModuleDrop(_currentRoom.Shell.CellToWorld(_currentRoom.Shell.PanelCell, 0.75f) + new Vector3(2.2f, 0f, 0f));
+                SpawnBonusModuleDrop(_currentRoom.Shell.GetRewardPosition(0.75f) + new Vector3(2.2f, 0f, 0f));
             }
 
             SpawnBossKeyAndExtraction();
@@ -170,7 +200,7 @@ namespace ScrapCircuit.Arena
 
         private void SpawnBossKeyAndExtraction()
         {
-            Vector3 keyPos = _currentRoom.Shell.CellToWorld(_currentRoom.Shell.PanelCell, 0.8f);
+            Vector3 keyPos = _currentRoom.Shell.GetRewardPosition(0.8f);
             if (stageDefinition.BossKeyPickupPrefab != null)
             {
                 BossKeyPickup key = Instantiate(stageDefinition.BossKeyPickupPrefab, keyPos, Quaternion.identity, _currentRoom.Shell.DynamicContentRoot);
@@ -187,7 +217,7 @@ namespace ScrapCircuit.Arena
 
             if (stageDefinition.ExtractionPadPrefab != null)
             {
-                Vector3 padPos = _currentRoom.Shell.CellToWorld(_currentRoom.Shell.EntryCell, 0f);
+                Vector3 padPos = _currentRoom.Shell.GetExtractionPosition(0f);
                 _activeExtraction = Instantiate(stageDefinition.ExtractionPadPrefab, padPos, Quaternion.identity, _currentRoom.Shell.DynamicContentRoot);
                 _activeExtraction.Configure(stageDefinition.HubSceneName, _isKeyCollected);
             }
@@ -242,7 +272,7 @@ namespace ScrapCircuit.Arena
             Transform player = PlayerLocator.Transform;
             if (player == null) return;
 
-            Vector3 targetPos = shell.CellToWorld(shell.EntryCell, player.position.y);
+            Vector3 targetPos = shell.GetEntryPosition(player.position.y);
             CharacterController controller = player.GetComponent<CharacterController>();
             if (controller != null) controller.enabled = false;
             player.SetPositionAndRotation(targetPos, Quaternion.identity);

@@ -43,6 +43,10 @@ namespace ScrapCircuit.Arena
         private float _timer;
         private bool _isActive = true;
 
+        public float EnemyDamage => enemyDamage;
+        public float PlayerDamage => playerDamage;
+        public float ImpactRadius => impactRadius;
+
         public void ConfigureOverload(bool overloaded, float initialDelayOffset)
         {
             if (overloaded)
@@ -105,7 +109,7 @@ namespace ScrapCircuit.Arena
                     SetHeadHeight(Mathf.Lerp(raisedHeight, raisedHeight - 0.55f, t));
                     if (_timer <= 0f)
                     {
-                        ExecuteSlam();
+                        TriggerSlamImpact();
                         _phase = PressPhase.Slam;
                         _timer = slamHoldDuration;
                     }
@@ -114,6 +118,7 @@ namespace ScrapCircuit.Arena
                 case PressPhase.Slam:
                     SetHeadHeight(slammedHeight);
                     SetPadColor(new Color(1f, 0.22f, 0.08f, 1f), 2.2f);
+                    ApplySlamDamage();
                     if (_timer <= 0f)
                     {
                         _phase = PressPhase.Recover;
@@ -134,13 +139,18 @@ namespace ScrapCircuit.Arena
             }
         }
 
-        private void ExecuteSlam()
+        public void TriggerSlamImpact()
         {
             SetHeadHeight(slammedHeight);
             _damagedThisSlam.Clear();
+            ApplySlamDamage();
+        }
 
-            Vector3 center = transform.position + Vector3.up * 0.6f;
-            int hits = Physics.OverlapSphereNonAlloc(center, impactRadius, _hitBuffer, hitMask, QueryTriggerInteraction.Ignore);
+        private void ApplySlamDamage()
+        {
+            Vector3 bottom = transform.position + Vector3.up * 0.2f;
+            Vector3 top = transform.position + Vector3.up * 2.4f;
+            int hits = Physics.OverlapCapsuleNonAlloc(bottom, top, impactRadius, _hitBuffer, hitMask, QueryTriggerInteraction.Collide);
 
             for (int i = 0; i < hits; i++)
             {

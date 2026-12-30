@@ -20,37 +20,15 @@ MonoBehaviour:
   bossRewardKeyId: key_factory_boss
   bossRewardKeyDisplayName: Chave do Setor 2
   normalRoomCount: 5
-  minObstaclesPerRoom: 3
-  maxObstaclesPerRoom: 5
-  maxObstacleCoverage: 0.1
-  anchorClearanceRadius: 1
-  obstaclePadding: 1
   baseEnemyBudget: 4
   enemyBudgetPerRoom: 1.5
   maxEnemiesPerRoom: 10
   spawnTelegraphDuration: 1.35
-  roomShellPrefabs:
+  roomPrefabs:
   - {fileID: 3136947881921930664, guid: 17929b08faf56f74ba82157e1dcebb64, type: 3}
   - {fileID: 8279263647868756937, guid: e5564200aaea3b1428c63b7ed2894b5b, type: 3}
   - {fileID: 7358478479321639214, guid: f343cb48d2d2b804cbfd69e8b8897e8d, type: 3}
-  bossRoomShellPrefab: {fileID: 1306957918976725177, guid: 97ca7812a2d47f04bba2de4936f44a14, type: 3}
-  obstaclePool:
-  - prefab: {fileID: 5812959180129422531, guid: 6a9df74d9e8fe7a4e8d3f228712ccb25, type: 3}
-    footprint: {x: 1, y: 1}
-    weight: 2.4
-    maxPerRoom: 4
-  - prefab: {fileID: 5728714656974699824, guid: b9134c985e2fe1c4e81fecedc67fc466, type: 3}
-    footprint: {x: 1, y: 1}
-    weight: 2
-    maxPerRoom: 4
-  - prefab: {fileID: 1793201212336355042, guid: 94027c595569291438e44d8d04d7e34b, type: 3}
-    footprint: {x: 2, y: 1}
-    weight: 1.4
-    maxPerRoom: 2
-  - prefab: {fileID: 5200401368703262515, guid: 32942a07a3a312445b1fbe9add6106a5, type: 3}
-    footprint: {x: 2, y: 2}
-    weight: 0.9
-    maxPerRoom: 1
+  bossRoomPrefab: {fileID: 1306957918976725177, guid: 97ca7812a2d47f04bba2de4936f44a14, type: 3}
   enemyPool:
   - enemyPrefab: {fileID: 100001, guid: 4e2a9d75c18f40b68a31f92c5e6d1487, type: 3}
     threatCost: 0.75

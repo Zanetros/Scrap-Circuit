@@ -1,24 +1,10 @@
 using System;
 using ScrapCircuit.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace ScrapCircuit.Arena
 {
-    [Serializable]
-    public struct StageObstacleEntry
-    {
-        public GameObject prefab;
-        public Vector2Int footprint;
-        [Min(0.01f)] public float weight;
-        [Min(0)] public int maxPerRoom;
-
-        public Vector2Int SanitizedFootprint => new Vector2Int(
-            Mathf.Max(1, footprint.x),
-            Mathf.Max(1, footprint.y));
-
-        public float SanitizedWeight => Mathf.Max(0.01f, weight);
-    }
-
     [Serializable]
     public struct StageEnemyEntry
     {
@@ -42,11 +28,6 @@ namespace ScrapCircuit.Arena
 
         [Header("Circuit Rooms")]
         [SerializeField, Min(1)] private int normalRoomCount = 5;
-        [SerializeField, Min(0)] private int minObstaclesPerRoom = 3;
-        [SerializeField, Min(0)] private int maxObstaclesPerRoom = 5;
-        [SerializeField, Range(0.05f, 0.35f)] private float maxObstacleCoverage = 0.1f;
-        [SerializeField, Min(0)] private int anchorClearanceRadius = 1;
-        [SerializeField, Min(0)] private int obstaclePadding = 1;
 
         [Header("Enemy Budget")]
         [SerializeField, Min(1f)] private float baseEnemyBudget = 4f;
@@ -54,10 +35,11 @@ namespace ScrapCircuit.Arena
         [SerializeField, Min(1)] private int maxEnemiesPerRoom = 10;
         [SerializeField, Min(0.5f)] private float spawnTelegraphDuration = 1.35f;
 
-        [Header("Prefabs & Pools")]
-        [SerializeField] private RoomShell[] roomShellPrefabs = Array.Empty<RoomShell>();
-        [SerializeField] private RoomShell bossRoomShellPrefab;
-        [SerializeField] private StageObstacleEntry[] obstaclePool = Array.Empty<StageObstacleEntry>();
+        [Header("Hand-Crafted Rooms & Prefabs")]
+        [FormerlySerializedAs("roomShellPrefabs")]
+        [SerializeField] private RoomShell[] roomPrefabs = Array.Empty<RoomShell>();
+        [FormerlySerializedAs("bossRoomShellPrefab")]
+        [SerializeField] private RoomShell bossRoomPrefab;
         [SerializeField] private StageEnemyEntry[] enemyPool = Array.Empty<StageEnemyEntry>();
         [SerializeField] private GameObject bossEnemyPrefab;
         [SerializeField] private RoomHazardPress hydraulicPressPrefab;
@@ -74,17 +56,11 @@ namespace ScrapCircuit.Arena
         public string BossRewardKeyId => bossRewardKeyId;
         public string BossRewardKeyDisplayName => bossRewardKeyDisplayName;
         public int NormalRoomCount => Mathf.Max(1, normalRoomCount);
-        public int MinObstaclesPerRoom => Mathf.Max(0, minObstaclesPerRoom);
-        public int MaxObstaclesPerRoom => Mathf.Max(MinObstaclesPerRoom, maxObstaclesPerRoom);
-        public float MaxObstacleCoverage => Mathf.Clamp(maxObstacleCoverage, 0.05f, 0.35f);
-        public int AnchorClearanceRadius => Mathf.Max(0, anchorClearanceRadius);
-        public int ObstaclePadding => Mathf.Max(0, obstaclePadding);
         public int MaxEnemiesPerRoom => Mathf.Max(1, maxEnemiesPerRoom);
         public float SpawnTelegraphDuration => Mathf.Max(0.25f, spawnTelegraphDuration);
 
-        public RoomShell[] RoomShellPrefabs => roomShellPrefabs;
-        public RoomShell BossRoomShellPrefab => bossRoomShellPrefab;
-        public StageObstacleEntry[] ObstaclePool => obstaclePool;
+        public RoomShell[] RoomPrefabs => roomPrefabs;
+        public RoomShell BossRoomPrefab => bossRoomPrefab;
         public StageEnemyEntry[] EnemyPool => enemyPool;
         public GameObject BossEnemyPrefab => bossEnemyPrefab;
         public RoomHazardPress HydraulicPressPrefab => hydraulicPressPrefab;
@@ -102,23 +78,6 @@ namespace ScrapCircuit.Arena
         public float GetEnemySpeedMultiplier(CircuitBusType activeBus, bool isOverloaded)
         {
             return CircuitBusInfo.GetProfile(activeBus).GetSpeedMultiplier(isOverloaded);
-        }
-
-        public ObstacleSpec[] BuildObstacleSpecs()
-        {
-            if (obstaclePool == null || obstaclePool.Length == 0)
-            {
-                return Array.Empty<ObstacleSpec>();
-            }
-
-            var specs = new ObstacleSpec[obstaclePool.Length];
-            for (int i = 0; i < obstaclePool.Length; i++)
-            {
-                StageObstacleEntry entry = obstaclePool[i];
-                specs[i] = new ObstacleSpec(i, entry.SanitizedFootprint, entry.SanitizedWeight, entry.maxPerRoom);
-            }
-
-            return specs;
         }
 
         public EnemySpawnOption[] BuildEnemyOptions()

@@ -4949,7 +4949,6 @@ GameObject:
   - component: {fileID: 4598775625658795416}
   - component: {fileID: 3366194862467179744}
   - component: {fileID: 5833722348586825426}
-  - component: {fileID: 6199598591316588535}
   - component: {fileID: 4888565244708990334}
   - component: {fileID: 5307326948790817573}
   - component: {fileID: 8052536226046661459}
@@ -5088,20 +5087,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e24798bacb211747b7e6c75c3568c5a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ScrapCircuit.Core::ScrapCircuit.Core.PooledDespawnOnDeath
---- !u!114 &6199598591316588535
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3571618715576032040}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8fc250113fd25604c8b038731d916581, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ScrapCircuit.Circuit::ScrapCircuit.Circuit.ModuleDropOnDeath
-  moduleToDrop: {fileID: 11400000, guid: 0856703a938f4b24e8968499d9a9e770, type: 2}
-  dropChance: 0.2
 --- !u!82 &4888565244708990334
 AudioSource:
   m_ObjectHideFlags: 0

@@ -117,20 +117,16 @@ namespace ScrapCircuit.EditorTools
             return saved.GetComponent<ExtractionPad>();
         }
 
-        public static RoomShell BuildRoomShellPrefab(
-            string assetPath,
-            string name,
-            Vector2Int gridSize,
-            float cellSize,
-            bool isBossShell,
+        public static RoomShell BuildHandcraftedRoomPrefab(
+            HandcraftedRoomSpec spec,
             Material floorMat,
             Material wallMat,
             Material accentMat,
             Material doorMat)
         {
-            var root = new GameObject(name);
-            float widthMeters = gridSize.x * cellSize;
-            float depthMeters = gridSize.y * cellSize;
+            var root = new GameObject(spec.Name);
+            float widthMeters = spec.ArenaSize.x;
+            float depthMeters = spec.ArenaSize.y;
 
             CreatePrimitiveChild(root.transform, "Floor", PrimitiveType.Cube, new Vector3(0f, -0.25f, 0f), new Vector3(widthMeters, 0.5f, depthMeters), floorMat, true);
 
@@ -142,31 +138,39 @@ namespace ScrapCircuit.EditorTools
             CreatePrimitiveChild(root.transform, "Wall_East", PrimitiveType.Cube, new Vector3(widthMeters * 0.5f + wallThick * 0.5f, backWallHeight * 0.5f, 0f), new Vector3(wallThick, backWallHeight, depthMeters), wallMat, true);
             CreatePrimitiveChild(root.transform, "Wall_West", PrimitiveType.Cube, new Vector3(-widthMeters * 0.5f - wallThick * 0.5f, frontWallHeight * 0.5f, 0f), new Vector3(wallThick, frontWallHeight, depthMeters), wallMat, true);
 
-            var roomAccents = new List<Renderer>();
-            roomAccents.Add(CreatePrimitiveChild(root.transform, "Trim_West", PrimitiveType.Cube, new Vector3(-widthMeters * 0.5f + 0.1f, 0.12f, 0f), new Vector3(0.22f, 0.14f, depthMeters - 1f), accentMat, false).GetComponent<Renderer>());
-            roomAccents.Add(CreatePrimitiveChild(root.transform, "Trim_East", PrimitiveType.Cube, new Vector3(widthMeters * 0.5f - 0.1f, 0.12f, 0f), new Vector3(0.22f, 0.14f, depthMeters - 1f), accentMat, false).GetComponent<Renderer>());
+            var roomAccents = new List<Renderer>
+            {
+                CreatePrimitiveChild(root.transform, "Trim_West", PrimitiveType.Cube, new Vector3(-widthMeters * 0.5f + 0.1f, 0.12f, 0f), new Vector3(0.22f, 0.14f, depthMeters - 1f), accentMat, false).GetComponent<Renderer>(),
+                CreatePrimitiveChild(root.transform, "Trim_East", PrimitiveType.Cube, new Vector3(widthMeters * 0.5f - 0.1f, 0.12f, 0f), new Vector3(0.22f, 0.14f, depthMeters - 1f), accentMat, false).GetComponent<Renderer>()
+            };
 
             var panelAccents = new List<Renderer>();
             var bossSockets = new List<Renderer>();
 
-            Vector2Int entryCell = new Vector2Int(gridSize.x / 2, 1);
-            Vector2Int panelCell = new Vector2Int(gridSize.x / 2, gridSize.y / 2);
-            Vector2Int exitACell = new Vector2Int(Mathf.Max(1, gridSize.x / 4), gridSize.y - 2);
-            Vector2Int exitBCell = new Vector2Int(Mathf.Min(gridSize.x - 2, gridSize.x - 1 - gridSize.x / 4), gridSize.y - 2);
-            Vector2Int bossSpawnCell = new Vector2Int(gridSize.x / 2, gridSize.y - 3);
-
             RoomShell shell = root.AddComponent<RoomShell>();
-            shell.ConfigureGeometry(gridSize, cellSize, entryCell, panelCell, exitACell, exitBCell, bossSpawnCell);
 
-            GameObject panelStrip = CreatePrimitiveChild(root.transform, "RoutingPanelFloor", PrimitiveType.Cylinder, shell.CellToWorld(panelCell, 0.03f), new Vector3(2.2f, 0.05f, 2.2f), accentMat, false);
+            GameObject panelStrip = CreatePrimitiveChild(root.transform, "RoutingPanelFloor", PrimitiveType.Cylinder, new Vector3(spec.RewardPosition.x, 0.03f, spec.RewardPosition.z), new Vector3(2.2f, 0.05f, 2.2f), accentMat, false);
             panelAccents.Add(panelStrip.GetComponent<Renderer>());
+
+            PlaceStaticCover(root.transform, spec.StaticCover);
+
+            Transform markersRoot = CreateMarker(root.transform, "Markers", Vector3.zero);
+            Transform entryPoint = CreateMarker(markersRoot, "EntryPoint", spec.EntryPosition);
+            Transform rewardPoint = CreateMarker(markersRoot, "RewardPoint", spec.RewardPosition);
+            Transform extractionPoint = CreateMarker(markersRoot, "ExtractionPoint", spec.EntryPosition);
+            Transform bossSpawnPoint = CreateMarker(markersRoot, "BossSpawnPoint", spec.BossSpawnPosition);
+            Transform repairStationPoint = CreateMarker(markersRoot, "RepairStationPoint", spec.RepairStationPosition);
+
+            Transform[] enemySpawns = CreateMarkerGroup(markersRoot, "EnemySpawns", "Spawn", spec.EnemySpawnPositions);
+            Transform[] hazardSlots = CreateMarkerGroup(markersRoot, "HazardSlots", "Hazard", spec.HazardSlotPositions);
+            shell.ConfigureAnchors(entryPoint, rewardPoint, extractionPoint, bossSpawnPoint, repairStationPoint, enemySpawns, hazardSlots);
 
             CircuitExitDoor doorA = null;
             CircuitExitDoor doorB = null;
-            if (!isBossShell)
+            if (!spec.IsBossRoom)
             {
-                doorA = CreateExitDoor(root.transform, "ExitDoor_A", shell.CellToWorld(exitACell, 0f), doorMat, accentMat);
-                doorB = CreateExitDoor(root.transform, "ExitDoor_B", shell.CellToWorld(exitBCell, 0f), doorMat, accentMat);
+                doorA = CreateExitDoor(root.transform, "ExitDoor_A", spec.ExitAPosition, doorMat, accentMat);
+                doorB = CreateExitDoor(root.transform, "ExitDoor_B", spec.ExitBPosition, doorMat, accentMat);
             }
             else
             {
@@ -187,8 +191,58 @@ namespace ScrapCircuit.EditorTools
 
             shell.ConfigureReferences(surface, dynamicRoot, doorA, doorB, roomAccents.ToArray(), panelAccents.ToArray(), bossSockets.ToArray());
 
-            GameObject saved = SaveAndDestroyPrefab(root, assetPath);
+            GameObject saved = SaveAndDestroyPrefab(root, spec.AssetPath);
             return saved.GetComponent<RoomShell>();
+        }
+
+        private static void PlaceStaticCover(Transform parent, StaticPropPlacement[] cover)
+        {
+            if (cover == null || cover.Length == 0)
+            {
+                return;
+            }
+
+            var coverRoot = new GameObject("StaticCover").transform;
+            coverRoot.SetParent(parent, false);
+
+            for (int i = 0; i < cover.Length; i++)
+            {
+                StaticPropPlacement item = cover[i];
+                if (item.Prefab == null)
+                {
+                    continue;
+                }
+
+                GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(item.Prefab, coverRoot);
+                instance.name = $"{item.Prefab.name}_{i + 1:00}";
+                instance.transform.localPosition = item.LocalPosition;
+                instance.transform.localRotation = Quaternion.Euler(0f, item.YawDegrees, 0f);
+            }
+        }
+
+        private static Transform CreateMarker(Transform parent, string name, Vector3 localPosition)
+        {
+            var marker = new GameObject(name).transform;
+            marker.SetParent(parent, false);
+            marker.localPosition = localPosition;
+            return marker;
+        }
+
+        private static Transform[] CreateMarkerGroup(Transform parent, string groupName, string prefix, Vector3[] positions)
+        {
+            Transform group = CreateMarker(parent, groupName, Vector3.zero);
+            if (positions == null || positions.Length == 0)
+            {
+                return System.Array.Empty<Transform>();
+            }
+
+            var markers = new Transform[positions.Length];
+            for (int i = 0; i < positions.Length; i++)
+            {
+                markers[i] = CreateMarker(group, $"{prefix}_{i + 1:00}", positions[i]);
+            }
+
+            return markers;
         }
 
         public static GameObject BuildBossPrefab(
