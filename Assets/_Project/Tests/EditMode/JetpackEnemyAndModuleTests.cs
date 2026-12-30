@@ -104,6 +104,7 @@ namespace ScrapCircuit.Tests.EditMode
         {
             HomingMissileProjectile missile = _missileHost.AddComponent<HomingMissileProjectile>();
             _playerHost.transform.position = new Vector3(0f, 0f, 10f);
+            Physics.SyncTransforms();
             float initialHealth = _playerHealth.CurrentHealth;
 
             missile.Launch(
@@ -125,6 +126,7 @@ namespace ScrapCircuit.Tests.EditMode
             Assert.That(_playerHealth.CurrentHealth, Is.EqualTo(initialHealth).Within(0.01f));
 
             _playerHost.transform.position = new Vector3(0f, 0f, 1.2f);
+            Physics.SyncTransforms();
             missile.Launch(
                 position: Vector3.zero,
                 initialDirection: Vector3.back,

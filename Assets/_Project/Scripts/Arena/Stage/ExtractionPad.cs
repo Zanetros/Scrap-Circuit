@@ -64,9 +64,7 @@ namespace ScrapCircuit.Arena
             if (_dwellTimer >= dwellSeconds)
             {
                 _triggered = true;
-                Time.timeScale = 1f;
-                AudioListener.pause = false;
-                SceneManager.LoadScene(hubSceneName);
+                SceneTransitionFader.LoadSceneWithFade(hubSceneName);
             }
         }
 

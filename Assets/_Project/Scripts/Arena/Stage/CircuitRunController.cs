@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using ScrapCircuit.Core;
 using UnityEngine;
@@ -20,15 +21,18 @@ namespace ScrapCircuit.Arena
         private readonly ScrapWallet _scrapWallet = new ScrapWallet();
         private BuiltRoomInstance _currentRoom;
         private Coroutine _spawnRoutine;
+        private Coroutine _transitionRoutine;
         private ExtractionPad _activeExtraction;
         private CircuitBusType _optionA;
         private CircuitBusType _optionB;
         private bool _isRoomCleared;
         private bool _isBossDefeated;
         private bool _isKeyCollected;
+        private bool _isTransitioningRoom;
         private int _spawnedRepairStationsInRun;
 
         public event Action<CircuitRunSnapshot> StateChanged;
+        public event Action<float> TransitionFadeChanged;
 
         public StageDefinition StageDefinition => stageDefinition;
         public CircuitRunState RunState => _runState;
@@ -300,10 +304,51 @@ namespace ScrapCircuit.Arena
 
         private void OnExitDoorEntered(CircuitExitDoor door, CircuitBusType busType, bool isBossDoor)
         {
-            if (!_isRoomCleared) return;
+            if (!_isRoomCleared || _isTransitioningRoom) return;
+
+            if (_transitionRoutine != null)
+            {
+                StopCoroutine(_transitionRoutine);
+            }
+
+            _transitionRoutine = StartCoroutine(TransitionToNextRoom(busType, isBossDoor));
+        }
+
+        private IEnumerator TransitionToNextRoom(CircuitBusType busType, bool isBossDoor)
+        {
+            _isTransitioningRoom = true;
+            PlayerControlGate.PushLock();
+
+            yield return AnimateFade(0f, 1f, 0.18f);
 
             bool advanced = isBossDoor ? _runState.EnterBossRoom() : _runState.AdvanceToNextRoom(busType);
-            if (advanced) LoadCurrentRoom();
+            if (advanced)
+            {
+                LoadCurrentRoom();
+            }
+
+            PlayerControlGate.PopLock();
+            yield return AnimateFade(1f, 0f, 0.25f);
+
+            _isTransitioningRoom = false;
+            _transitionRoutine = null;
+        }
+
+        private IEnumerator AnimateFade(float from, float to, float duration)
+        {
+            float elapsed = 0f;
+            float safeDuration = Mathf.Max(0.01f, duration);
+            TransitionFadeChanged?.Invoke(from);
+
+            while (elapsed < safeDuration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / safeDuration));
+                TransitionFadeChanged?.Invoke(Mathf.Lerp(from, to, t));
+                yield return null;
+            }
+
+            TransitionFadeChanged?.Invoke(to);
         }
 
         private void BindRoomDoors(RoomShell shell)

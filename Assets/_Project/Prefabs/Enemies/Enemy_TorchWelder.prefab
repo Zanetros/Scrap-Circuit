@@ -259,8 +259,8 @@ ParticleSystem:
     startSpeed:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 24.973127
-      minScalar: 19.621744
+      scalar: 26.121845
+      minScalar: 20.524307
       maxCurve:
         serializedVersion: 2
         m_Curve:

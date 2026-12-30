@@ -20,6 +20,7 @@ namespace ScrapCircuit.UI
         private VisualElement _promptContainer;
         private Label _promptTitleLabel;
         private Label _promptSubLabel;
+        private VisualElement _fadeOverlay;
         private readonly List<VisualElement> _socketDots = new List<VisualElement>();
 
         public void SetRunController(CircuitRunController controller)
@@ -27,12 +28,14 @@ namespace ScrapCircuit.UI
             if (runController != null)
             {
                 runController.StateChanged -= OnRunStateChanged;
+                runController.TransitionFadeChanged -= OnTransitionFadeChanged;
             }
 
             runController = controller;
             if (isActiveAndEnabled && runController != null)
             {
                 runController.StateChanged += OnRunStateChanged;
+                runController.TransitionFadeChanged += OnTransitionFadeChanged;
             }
         }
 
@@ -51,6 +54,7 @@ namespace ScrapCircuit.UI
             if (runController != null)
             {
                 runController.StateChanged += OnRunStateChanged;
+                runController.TransitionFadeChanged += OnTransitionFadeChanged;
             }
         }
 
@@ -59,6 +63,7 @@ namespace ScrapCircuit.UI
             if (runController != null)
             {
                 runController.StateChanged -= OnRunStateChanged;
+                runController.TransitionFadeChanged -= OnTransitionFadeChanged;
             }
         }
 
@@ -176,6 +181,30 @@ namespace ScrapCircuit.UI
             promptCard.Add(_promptSubLabel);
             _promptContainer.Add(promptCard);
             root.Add(_promptContainer);
+
+            _fadeOverlay = new VisualElement();
+            _fadeOverlay.pickingMode = PickingMode.Ignore;
+            _fadeOverlay.style.position = Position.Absolute;
+            _fadeOverlay.style.top = 0;
+            _fadeOverlay.style.bottom = 0;
+            _fadeOverlay.style.left = 0;
+            _fadeOverlay.style.right = 0;
+            _fadeOverlay.style.backgroundColor = Color.black;
+            _fadeOverlay.style.opacity = 0f;
+            _fadeOverlay.style.display = DisplayStyle.None;
+            root.Add(_fadeOverlay);
+        }
+
+        private void OnTransitionFadeChanged(float alpha)
+        {
+            if (_fadeOverlay == null)
+            {
+                return;
+            }
+
+            float clamped = Mathf.Clamp01(alpha);
+            _fadeOverlay.style.opacity = clamped;
+            _fadeOverlay.style.display = clamped > 0.005f ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         private void OnRunStateChanged(CircuitRunSnapshot snapshot)

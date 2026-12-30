@@ -105,9 +105,7 @@ namespace ScrapCircuit.Arena
             if (_dwellTimer >= enterDwellSeconds)
             {
                 _loading = true;
-                Time.timeScale = 1f;
-                AudioListener.pause = false;
-                SceneManager.LoadScene(targetSceneName);
+                SceneTransitionFader.LoadSceneWithFade(targetSceneName);
             }
         }
 

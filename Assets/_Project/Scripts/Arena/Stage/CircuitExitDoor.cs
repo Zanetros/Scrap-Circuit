@@ -180,6 +180,9 @@ namespace ScrapCircuit.Arena
             SetPlayerInside(false);
 
             AcquireControlLock();
+            ProceduralSfx.PlayDoorOpen(transform.position);
+            Color burstColor = emblemRenderer != null ? emblemRenderer.color : Color.white;
+            ProceduralSfx.SpawnSparkBurst(transform.position + Vector3.up * 0.4f, burstColor, 14);
 
             Vector3 barrierStart = lockedBarrier != null ? lockedBarrier.transform.localPosition : Vector3.zero;
             Vector3 barrierTarget = barrierStart + Vector3.up * doorOpenLiftHeight;

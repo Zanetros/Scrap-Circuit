@@ -79,6 +79,8 @@ namespace ScrapCircuit.Arena
             }
 
             _collected = true;
+            ProceduralSfx.PlayScrapPickup(transform.position);
+            ProceduralSfx.SpawnSparkBurst(transform.position + Vector3.up * 0.55f, new Color(1f, 0.8f, 0.2f, 1f), 14);
             Collected?.Invoke(scrapAmount);
             gameObject.SetActive(false);
         }
