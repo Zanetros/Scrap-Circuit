@@ -117,6 +117,28 @@ namespace ScrapCircuit.EditorTools
             return saved.GetComponent<ExtractionPad>();
         }
 
+        public static ScrapPickup BuildScrapPickupPrefab(string assetPath, Material scrapMat, Material accentMat)
+        {
+            var root = new GameObject("Pickup_Scrap");
+            SphereCollider trigger = root.AddComponent<SphereCollider>();
+            trigger.isTrigger = true;
+            trigger.radius = 1.35f;
+
+            var visual = new GameObject("Visual").transform;
+            visual.SetParent(root.transform, false);
+            visual.localPosition = new Vector3(0f, 0.55f, 0f);
+            CreatePrimitiveChild(visual, "GearCore", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.85f, 0.14f, 0.85f), scrapMat, false);
+            CreatePrimitiveChild(visual, "ScrapPlateA", PrimitiveType.Cube, new Vector3(0.28f, 0.18f, 0.12f), new Vector3(0.45f, 0.16f, 0.32f), accentMat, false);
+            CreatePrimitiveChild(visual, "ScrapPlateB", PrimitiveType.Cube, new Vector3(-0.24f, 0.22f, -0.15f), new Vector3(0.38f, 0.18f, 0.38f), scrapMat, false);
+            TextMesh label = CreateWorldLabel(root.transform, "Label", new Vector3(0f, 1.65f, 0f), "+15 SUCATA", new Color(1f, 0.78f, 0.24f, 1f), 42);
+
+            ScrapPickup pickup = root.AddComponent<ScrapPickup>();
+            pickup.ConfigureReferences(visual, label);
+
+            GameObject saved = SaveAndDestroyPrefab(root, assetPath);
+            return saved.GetComponent<ScrapPickup>();
+        }
+
         public static RoomShell BuildHandcraftedRoomPrefab(
             HandcraftedRoomSpec spec,
             Material floorMat,

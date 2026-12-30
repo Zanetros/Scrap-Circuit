@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ScrapCircuit.Circuit;
+using ScrapCircuit.Core;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -21,6 +22,7 @@ namespace ScrapCircuit.UI
         [SerializeField] private ChassisSocketSystem playerSockets;
 
         private UIDocument _uiDocument;
+        private VisualElement _modulesPanel;
         private Label _countLabel;
         private VisualElement _slotsRow;
         private readonly List<SlotView> _slotViews = new List<SlotView>();
@@ -141,8 +143,15 @@ namespace ScrapCircuit.UI
             }
 
             VisualElement root = _uiDocument.rootVisualElement;
+            _modulesPanel = root.Q<VisualElement>("modules-panel");
             _countLabel = root.Q<Label>("modules-count");
             _slotsRow = root.Q<VisualElement>("modules-slots-row");
+
+            if (_modulesPanel != null)
+            {
+                bool hideInHub = HubSceneRules.IsMainHubScene(gameObject.scene.name);
+                _modulesPanel.style.display = hideInHub ? DisplayStyle.None : DisplayStyle.Flex;
+            }
         }
 
         private void OnModuleEquipped(int socketIndex, ModuleDefinition definition)

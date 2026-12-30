@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using ScrapCircuit.Core;
 using UnityEngine;
 
@@ -16,6 +17,7 @@ namespace ScrapCircuit.Arena
         private RoomEncounterSpawner _spawner;
         private CircuitRunState _runState;
         private RoomPoolSelector _roomPoolSelector;
+        private readonly ScrapWallet _scrapWallet = new ScrapWallet();
         private BuiltRoomInstance _currentRoom;
         private Coroutine _spawnRoutine;
         private ExtractionPad _activeExtraction;
@@ -29,6 +31,7 @@ namespace ScrapCircuit.Arena
 
         public StageDefinition StageDefinition => stageDefinition;
         public CircuitRunState RunState => _runState;
+        public ScrapWallet ScrapWallet => _scrapWallet;
 
         public void Configure(StageDefinition definition, ProceduralRoomBuilder builder)
         {
@@ -70,6 +73,7 @@ namespace ScrapCircuit.Arena
             _runState = new CircuitRunState(stageDefinition.NormalRoomCount, seed);
             int poolCount = stageDefinition.RoomPrefabs != null ? stageDefinition.RoomPrefabs.Length : 0;
             _roomPoolSelector = new RoomPoolSelector(poolCount, seed);
+            _scrapWallet.Reset();
             _isBossDefeated = false;
             _isKeyCollected = false;
             LoadCurrentRoom();
@@ -157,14 +161,68 @@ namespace ScrapCircuit.Arena
 
         private void HandleNormalRoomCleared()
         {
-            CircuitBusProfile activeProfile = CircuitBusInfo.GetProfile(_runState.CurrentBus);
-            if (_runState.IsOverloaded && activeProfile.DropsBonusModuleOnOverload)
-            {
-                SpawnBonusModuleDrop(_currentRoom.Shell.GetRewardPosition(0.75f));
-            }
-
+            SpawnNormalRoomReward();
             _currentRoom.Shell.SetRoutingPanelActive(true);
             UnlockNextRoomDoors();
+            NotifyStateChanged();
+        }
+
+        private void SpawnNormalRoomReward()
+        {
+            StageEnemyEntry[] enemyPool = stageDefinition.EnemyPool;
+            var eligibleEnemyIndices = new List<int>();
+            IReadOnlyList<int> spawnedIndices = _spawner.SpawnedEnemyPoolIndices;
+
+            if (enemyPool != null && spawnedIndices != null)
+            {
+                for (int i = 0; i < spawnedIndices.Count; i++)
+                {
+                    int poolIndex = spawnedIndices[i];
+                    if (poolIndex >= 0 && poolIndex < enemyPool.Length && enemyPool[poolIndex].modulePickupPrefab != null)
+                    {
+                        eligibleEnemyIndices.Add(poolIndex);
+                    }
+                }
+            }
+
+            int roomSeed = _runState.GetRoomSeed(_runState.CurrentRoomIndex);
+            RoomRewardDecision decision = RoomRewardPlanner.PlanNormalRoomReward(
+                eligibleEnemyIndices,
+                stageDefinition.ModuleRewardChance,
+                stageDefinition.MinScrapReward,
+                stageDefinition.MaxScrapReward,
+                _runState.IsOverloaded,
+                roomSeed);
+
+            Vector3 rewardPos = _currentRoom.Shell.GetRewardPosition(0.75f);
+            if (decision.Kind == RoomRewardKind.Module &&
+                enemyPool != null &&
+                decision.EnemyPoolIndex >= 0 &&
+                decision.EnemyPoolIndex < enemyPool.Length)
+            {
+                GameObject modulePrefab = enemyPool[decision.EnemyPoolIndex].modulePickupPrefab;
+                if (modulePrefab != null)
+                {
+                    Instantiate(modulePrefab, rewardPos, Quaternion.identity, _currentRoom.Shell.DynamicContentRoot);
+                    return;
+                }
+            }
+
+            if (decision.Kind == RoomRewardKind.Scrap && stageDefinition.ScrapPickupPrefab != null)
+            {
+                ScrapPickup pickup = Instantiate(
+                    stageDefinition.ScrapPickupPrefab,
+                    _currentRoom.Shell.GetRewardPosition(0f),
+                    Quaternion.identity,
+                    _currentRoom.Shell.DynamicContentRoot);
+                pickup.Configure(decision.ScrapAmount);
+                pickup.Collected += OnScrapCollected;
+            }
+        }
+
+        private void OnScrapCollected(int amount)
+        {
+            _scrapWallet.Add(amount);
             NotifyStateChanged();
         }
 
@@ -187,13 +245,6 @@ namespace ScrapCircuit.Arena
         private void HandleBossDefeated()
         {
             _isBossDefeated = true;
-
-            CircuitBusProfile dominantProfile = CircuitBusInfo.GetProfile(_runState.GetDominantBus());
-            if (dominantProfile.DropsBonusModuleOnBoss)
-            {
-                SpawnBonusModuleDrop(_currentRoom.Shell.GetRewardPosition(0.75f) + new Vector3(2.2f, 0f, 0f));
-            }
-
             SpawnBossKeyAndExtraction();
             NotifyStateChanged();
         }
@@ -279,18 +330,6 @@ namespace ScrapCircuit.Arena
             if (controller != null) controller.enabled = true;
         }
 
-        private void SpawnBonusModuleDrop(Vector3 worldPos)
-        {
-            GameObject[] pickups = stageDefinition.BonusModulePickupPrefabs;
-            if (pickups == null || pickups.Length == 0) return;
-
-            GameObject prefab = pickups[UnityEngine.Random.Range(0, pickups.Length)];
-            if (prefab != null)
-            {
-                Instantiate(prefab, worldPos, Quaternion.identity, _currentRoom.Shell.DynamicContentRoot);
-            }
-        }
-
         private void NotifyStateChanged()
         {
             if (_runState == null) return;
@@ -312,6 +351,7 @@ namespace ScrapCircuit.Arena
                 OptionAOverloads = _optionA == _runState.CurrentBus && _runState.CurrentBus != CircuitBusType.None,
                 OptionBOverloads = _optionB == _runState.CurrentBus && _runState.CurrentBus != CircuitBusType.None,
                 RemainingEnemies = _spawner.AliveCount,
+                ScrapBalance = _scrapWallet.Balance,
                 RoutedHistory = _runState.RoutedHistory
             });
         }

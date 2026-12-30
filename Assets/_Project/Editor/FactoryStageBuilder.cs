@@ -17,7 +17,6 @@ namespace ScrapCircuit.EditorTools
     {
         private const string MainHubScenePath = "Assets/_Project/Scenes/MainHub.unity";
         private const string FactoryScenePath = "Assets/_Project/Scenes/Stage_Factory.unity";
-        private const string GymScenePath = "Assets/_Project/Scenes/Gym_Greybox.unity";
         private const string StageAssetPath = "Assets/_Project/Data/Stages/Stage_Factory.asset";
         private const string MaterialsRoot = "Assets/_Project/Art/Materials/Circuit";
         private const string ArenaPrefabsRoot = "Assets/_Project/Prefabs/Arena";
@@ -56,6 +55,7 @@ namespace ScrapCircuit.EditorTools
             RoomRepairStation repairPrefab = FactoryStagePrefabFactory.BuildRepairStationPrefab($"{ArenaPrefabsRoot}/Station_WorkshopRepair.prefab", wallMat, greenMat);
             BossKeyPickup keyPrefab = FactoryStagePrefabFactory.BuildBossKeyPrefab($"{ArenaPrefabsRoot}/Pickup_BossKey.prefab", goldMat);
             ExtractionPad extractionPrefab = FactoryStagePrefabFactory.BuildExtractionPadPrefab($"{ArenaPrefabsRoot}/Pad_Extraction.prefab", accentMat);
+            ScrapPickup scrapPrefab = FactoryStagePrefabFactory.BuildScrapPickupPrefab($"{ArenaPrefabsRoot}/Pickup_Scrap.prefab", goldMat, warnMat);
 
             RoomShell squareShell = FactoryStagePrefabFactory.BuildHandcraftedRoomPrefab(
                 FactoryRoomPresets.CreateCourtyardSquare($"{ShellsRoot}/Shell_Factory_Square.prefab", pillar, crates),
@@ -81,13 +81,13 @@ namespace ScrapCircuit.EditorTools
                 pressPrefab,
                 repairPrefab,
                 keyPrefab,
-                extractionPrefab);
+                extractionPrefab,
+                scrapPrefab);
 
             AssetDatabase.SaveAssets();
 
             BuildFactoryStageScene(stageDef);
             AddGatesToMainHub(wallMat, accentMat);
-            RemoveRootFromScene(GymScenePath, "UI_VictoryScreen");
             EnsureSceneInBuildSettings(MainHubScenePath);
             EnsureSceneInBuildSettings(FactoryScenePath);
 
@@ -103,7 +103,8 @@ namespace ScrapCircuit.EditorTools
             RoomHazardPress pressPrefab,
             RoomRepairStation repairPrefab,
             BossKeyPickup keyPrefab,
-            ExtractionPad extractionPrefab)
+            ExtractionPad extractionPrefab,
+            ScrapPickup scrapPrefab)
         {
             StageDefinition def = AssetDatabase.LoadAssetAtPath<StageDefinition>(StageAssetPath);
             if (def == null)
@@ -113,16 +114,10 @@ namespace ScrapCircuit.EditorTools
             }
 
             var enemies = new List<StageEnemyEntry>();
-            TryAddEnemy(enemies, "Assets/_Project/Prefabs/Enemies/Enemy_ScrapOrb.prefab", 0.75f, 2.2f, 0);
-            TryAddEnemy(enemies, "Assets/_Project/Prefabs/Enemies/Enemy_TorchWelder.prefab", 1.5f, 1.8f, 0);
-            TryAddEnemy(enemies, "Assets/_Project/Prefabs/Enemies/Enemy_RivetGunner.prefab", 2.0f, 1.4f, 1);
-            TryAddEnemy(enemies, "Assets/_Project/Prefabs/Enemies/Enemy_JetpackBomber.prefab", 2.5f, 1.0f, 2);
-
-            var bonusPickups = new List<GameObject>();
-            TryAddAsset(bonusPickups, "Assets/_Project/Prefabs/Modules/Pickup_TorchModule.prefab");
-            TryAddAsset(bonusPickups, "Assets/_Project/Prefabs/Modules/Pickup_RivetCannonModule.prefab");
-            TryAddAsset(bonusPickups, "Assets/_Project/Prefabs/Modules/Pickup_SpeedBootsModule.prefab");
-            TryAddAsset(bonusPickups, "Assets/_Project/Prefabs/Modules/Pickup_JetpackModule.prefab");
+            TryAddEnemy(enemies, "Assets/_Project/Prefabs/Enemies/Enemy_ScrapOrb.prefab", "Assets/_Project/Prefabs/Modules/Pickup_SpeedBootsModule.prefab", 0.75f, 2.2f, 0);
+            TryAddEnemy(enemies, "Assets/_Project/Prefabs/Enemies/Enemy_TorchWelder.prefab", "Assets/_Project/Prefabs/Modules/Pickup_TorchModule.prefab", 1.5f, 1.8f, 0);
+            TryAddEnemy(enemies, "Assets/_Project/Prefabs/Enemies/Enemy_RivetGunner.prefab", "Assets/_Project/Prefabs/Modules/Pickup_RivetCannonModule.prefab", 2.0f, 1.4f, 1);
+            TryAddEnemy(enemies, "Assets/_Project/Prefabs/Enemies/Enemy_JetpackBomber.prefab", "Assets/_Project/Prefabs/Modules/Pickup_JetpackModule.prefab", 2.5f, 1.0f, 2);
 
             var so = new SerializedObject(def);
             so.FindProperty("stageId").stringValue = "stage_factory";
@@ -132,6 +127,9 @@ namespace ScrapCircuit.EditorTools
             so.FindProperty("requiredUnlockKeyId").stringValue = string.Empty;
             so.FindProperty("bossRewardKeyId").stringValue = "key_factory_boss";
             so.FindProperty("normalRoomCount").intValue = 5;
+            so.FindProperty("moduleRewardChance").floatValue = 0.5f;
+            so.FindProperty("minScrapReward").intValue = 10;
+            so.FindProperty("maxScrapReward").intValue = 25;
 
             SetObjectArray(so.FindProperty("roomPrefabs"), rooms);
             so.FindProperty("bossRoomPrefab").objectReferenceValue = bossRoom;
@@ -141,7 +139,7 @@ namespace ScrapCircuit.EditorTools
             so.FindProperty("repairStationPrefab").objectReferenceValue = repairPrefab;
             so.FindProperty("bossKeyPickupPrefab").objectReferenceValue = keyPrefab;
             so.FindProperty("extractionPadPrefab").objectReferenceValue = extractionPrefab;
-            SetObjectArray(so.FindProperty("bonusModulePickupPrefabs"), bonusPickups.ToArray());
+            so.FindProperty("scrapPickupPrefab").objectReferenceValue = scrapPrefab;
 
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(def);
@@ -224,7 +222,7 @@ namespace ScrapCircuit.EditorTools
 
             FactoryStagePrefabFactory.CreateHubGateInScene(
                 "Gate_Stage1_Factory",
-                new Vector3(-4.5f, 0f, northZ),
+                new Vector3(-5.2f, 0f, northZ),
                 "stage_factory",
                 "FASE 1: A FÁBRICA",
                 "Stage_Factory",
@@ -236,7 +234,7 @@ namespace ScrapCircuit.EditorTools
 
             FactoryStagePrefabFactory.CreateHubGateInScene(
                 "Gate_Stage2_Foundry",
-                new Vector3(4.5f, 0f, northZ),
+                new Vector3(5.2f, 0f, northZ),
                 "stage_foundry",
                 "FASE 2: A FUNDIÇÃO",
                 string.Empty,
@@ -248,19 +246,6 @@ namespace ScrapCircuit.EditorTools
 
             EditorSceneManager.MarkSceneDirty(hubScene);
             EditorSceneManager.SaveScene(hubScene, MainHubScenePath);
-        }
-
-        private static void RemoveRootFromScene(string scenePath, string rootName)
-        {
-            if (!File.Exists(scenePath))
-            {
-                return;
-            }
-
-            Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
-            RemoveRootIfExists(scene, rootName);
-            EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene, scenePath);
         }
 
         private static void RemoveRootIfExists(Scene scene, string rootName)
@@ -325,21 +310,26 @@ namespace ScrapCircuit.EditorTools
             }
         }
 
-        private static void TryAddEnemy(List<StageEnemyEntry> list, string assetPath, float cost, float weight, int minRoom)
+        private static void TryAddEnemy(
+            List<StageEnemyEntry> list,
+            string assetPath,
+            string modulePickupPath,
+            float cost,
+            float weight,
+            int minRoom)
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
             if (prefab != null)
             {
-                list.Add(new StageEnemyEntry { enemyPrefab = prefab, threatCost = cost, weight = weight, minRoomIndex = minRoom });
-            }
-        }
-
-        private static void TryAddAsset(List<GameObject> list, string assetPath)
-        {
-            GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
-            if (asset != null)
-            {
-                list.Add(asset);
+                GameObject modulePickup = AssetDatabase.LoadAssetAtPath<GameObject>(modulePickupPath);
+                list.Add(new StageEnemyEntry
+                {
+                    enemyPrefab = prefab,
+                    modulePickupPrefab = modulePickup,
+                    threatCost = cost,
+                    weight = weight,
+                    minRoomIndex = minRoom
+                });
             }
         }
 
@@ -359,6 +349,7 @@ namespace ScrapCircuit.EditorTools
             {
                 SerializedProperty el = prop.GetArrayElementAtIndex(i);
                 el.FindPropertyRelative("enemyPrefab").objectReferenceValue = values[i].enemyPrefab;
+                el.FindPropertyRelative("modulePickupPrefab").objectReferenceValue = values[i].modulePickupPrefab;
                 el.FindPropertyRelative("threatCost").floatValue = values[i].threatCost;
                 el.FindPropertyRelative("weight").floatValue = values[i].weight;
                 el.FindPropertyRelative("minRoomIndex").intValue = values[i].minRoomIndex;

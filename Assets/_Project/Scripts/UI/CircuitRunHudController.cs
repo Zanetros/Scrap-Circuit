@@ -15,6 +15,7 @@ namespace ScrapCircuit.UI
         private UIDocument _uiDocument;
         private Label _roomTitleLabel;
         private Label _busBadgeLabel;
+        private Label _scrapLabel;
         private VisualElement _socketsRow;
         private VisualElement _promptContainer;
         private Label _promptTitleLabel;
@@ -113,12 +114,19 @@ namespace ScrapCircuit.UI
             _busBadgeLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
             _busBadgeLabel.style.marginTop = 3;
 
+            _scrapLabel = new Label("SUCATA: 0");
+            _scrapLabel.style.color = new Color(251f / 255f, 191f / 255f, 36f / 255f, 1f);
+            _scrapLabel.style.fontSize = 12;
+            _scrapLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
+            _scrapLabel.style.marginTop = 3;
+
             _socketsRow = new VisualElement();
             _socketsRow.style.flexDirection = FlexDirection.Row;
             _socketsRow.style.marginTop = 6;
 
             pill.Add(_roomTitleLabel);
             pill.Add(_busBadgeLabel);
+            pill.Add(_scrapLabel);
             pill.Add(_socketsRow);
             topBar.Add(pill);
             root.Add(topBar);
@@ -196,6 +204,11 @@ namespace ScrapCircuit.UI
                     ? $"{busTitle} · {CircuitBusInfo.GetOverloadSummary(snapshot.ActiveBus)}"
                     : $"{busTitle} · {CircuitBusInfo.GetEffectSummary(snapshot.ActiveBus)}";
                 _busBadgeLabel.style.color = CircuitBusInfo.GetColor(snapshot.ActiveBus);
+            }
+
+            if (_scrapLabel != null)
+            {
+                _scrapLabel.text = $"SUCATA: {snapshot.ScrapBalance}";
             }
 
             RefreshSocketDots(snapshot);

@@ -28,8 +28,6 @@ namespace ScrapCircuit.Core
         public readonly float BossChargeRadiusMultiplier;
         public readonly bool SpawnsHydraulicHazards;
         public readonly bool SpawnsRepairStation;
-        public readonly bool DropsBonusModuleOnOverload;
-        public readonly bool DropsBonusModuleOnBoss;
 
         public CircuitBusProfile(
             CircuitBusType busType,
@@ -47,9 +45,7 @@ namespace ScrapCircuit.Core
             float bossChargeDamageMultiplier,
             float bossChargeRadiusMultiplier,
             bool spawnsHydraulicHazards,
-            bool spawnsRepairStation,
-            bool dropsBonusModuleOnOverload,
-            bool dropsBonusModuleOnBoss)
+            bool spawnsRepairStation)
         {
             BusType = busType;
             DisplayName = displayName;
@@ -67,8 +63,6 @@ namespace ScrapCircuit.Core
             BossChargeRadiusMultiplier = bossChargeRadiusMultiplier;
             SpawnsHydraulicHazards = spawnsHydraulicHazards;
             SpawnsRepairStation = spawnsRepairStation;
-            DropsBonusModuleOnOverload = dropsBonusModuleOnOverload;
-            DropsBonusModuleOnBoss = dropsBonusModuleOnBoss;
         }
 
         public float GetBudgetMultiplier(bool isOverloaded) => isOverloaded ? OverloadBudgetMultiplier : NormalBudgetMultiplier;
@@ -94,16 +88,16 @@ namespace ScrapCircuit.Core
                 "Circuito neutro",
                 new Color(0.78f, 0.82f, 0.9f, 1f),
                 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f,
-                false, false, false, false),
+                false, false),
             new CircuitBusProfile(
                 CircuitBusType.HighVoltage,
                 "Alta Voltagem",
-                "Inimigos acelerados · mais módulos",
-                "SOBRECARGA: módulo garantido",
-                "Supervisor em OVERCLOCK · dropa um módulo extra",
+                "Inimigos acelerados · maior ameaça",
+                "SOBRECARGA: inimigos em fúria · +50% sucata",
+                "Supervisor em OVERCLOCK · ataques mais rápidos",
                 new Color(0.2f, 0.85f, 1f, 1f),
                 1.2f, 1.35f, 1.18f, 1.3f, 1.25f, 0.78f, 1f, 1f,
-                false, false, true, true),
+                false, false),
             new CircuitBusProfile(
                 CircuitBusType.Hydraulic,
                 "Hidráulica",
@@ -112,7 +106,7 @@ namespace ScrapCircuit.Core
                 "Prensas na arena · atraia o Supervisor para elas",
                 new Color(1f, 0.55f, 0.12f, 1f),
                 1.1f, 1.1f, 1f, 1f, 1f, 1f, 1.25f, 1.3f,
-                true, false, false, false),
+                true, false),
             new CircuitBusProfile(
                 CircuitBusType.Workshop,
                 "Oficina",
@@ -121,7 +115,7 @@ namespace ScrapCircuit.Core
                 "Estação de reparo de emergência (1 uso)",
                 new Color(0.3f, 0.95f, 0.45f, 1f),
                 0.8f, 0.8f, 0.94f, 0.94f, 1f, 1f, 1f, 1f,
-                false, true, false, false)
+                false, true)
         };
 
         public static CircuitBusProfile GetProfile(CircuitBusType bus)

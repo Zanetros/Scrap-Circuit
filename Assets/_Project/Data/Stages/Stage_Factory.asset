@@ -24,6 +24,9 @@ MonoBehaviour:
   enemyBudgetPerRoom: 1.5
   maxEnemiesPerRoom: 10
   spawnTelegraphDuration: 1.35
+  moduleRewardChance: 0.5
+  minScrapReward: 10
+  maxScrapReward: 25
   roomPrefabs:
   - {fileID: 3136947881921930664, guid: 17929b08faf56f74ba82157e1dcebb64, type: 3}
   - {fileID: 8279263647868756937, guid: e5564200aaea3b1428c63b7ed2894b5b, type: 3}
@@ -31,18 +34,22 @@ MonoBehaviour:
   bossRoomPrefab: {fileID: 1306957918976725177, guid: 97ca7812a2d47f04bba2de4936f44a14, type: 3}
   enemyPool:
   - enemyPrefab: {fileID: 100001, guid: 4e2a9d75c18f40b68a31f92c5e6d1487, type: 3}
+    modulePickupPrefab: {fileID: 600001, guid: e6a04c31d9256178ca34f1508e76d923, type: 3}
     threatCost: 0.75
     weight: 2.2
     minRoomIndex: 0
   - enemyPrefab: {fileID: 3571618715576032040, guid: 8b68c2e5ec6f35a4bb71b8c9103b8fbd, type: 3}
+    modulePickupPrefab: {fileID: 8923876774160968868, guid: 850644e1ffd76f049a007e3306fda81a, type: 3}
     threatCost: 1.5
     weight: 1.8
     minRoomIndex: 0
   - enemyPrefab: {fileID: 8685734801273195374, guid: 7911d39ea16b286438ef3fbaf4b4c118, type: 3}
+    modulePickupPrefab: {fileID: 7210882739626643534, guid: 6950a6a87f5171b4581cbba04edf4590, type: 3}
     threatCost: 2
     weight: 1.4
     minRoomIndex: 1
   - enemyPrefab: {fileID: 110001, guid: a16294ecf70bc853d49a26b4da5fc897, type: 3}
+    modulePickupPrefab: {fileID: 900001, guid: 905183dbe6fab742c38915a3cf4eb786, type: 3}
     threatCost: 2.5
     weight: 1
     minRoomIndex: 2
@@ -51,8 +58,4 @@ MonoBehaviour:
   repairStationPrefab: {fileID: 4650575898186032147, guid: cc254f00722cf19428200156ce1b1a45, type: 3}
   bossKeyPickupPrefab: {fileID: 7545677627502007305, guid: 70f9c0b0e276ed9418fab79a8aacc096, type: 3}
   extractionPadPrefab: {fileID: 4997630131272117377, guid: 38efb3db19cf611479822f89f2de9e9d, type: 3}
-  bonusModulePickupPrefabs:
-  - {fileID: 8923876774160968868, guid: 850644e1ffd76f049a007e3306fda81a, type: 3}
-  - {fileID: 7210882739626643534, guid: 6950a6a87f5171b4581cbba04edf4590, type: 3}
-  - {fileID: 600001, guid: e6a04c31d9256178ca34f1508e76d923, type: 3}
-  - {fileID: 900001, guid: 905183dbe6fab742c38915a3cf4eb786, type: 3}
+  scrapPickupPrefab: {fileID: 1792963688077781325, guid: 77d834ae14a80e841928eb0f11aac53c, type: 3}

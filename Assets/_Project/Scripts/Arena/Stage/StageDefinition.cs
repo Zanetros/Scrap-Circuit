@@ -9,6 +9,7 @@ namespace ScrapCircuit.Arena
     public struct StageEnemyEntry
     {
         public GameObject enemyPrefab;
+        public GameObject modulePickupPrefab;
         [Min(0.25f)] public float threatCost;
         [Min(0.01f)] public float weight;
         [Min(0)] public int minRoomIndex;
@@ -35,6 +36,11 @@ namespace ScrapCircuit.Arena
         [SerializeField, Min(1)] private int maxEnemiesPerRoom = 10;
         [SerializeField, Min(0.5f)] private float spawnTelegraphDuration = 1.35f;
 
+        [Header("Room Clear Rewards")]
+        [SerializeField, Range(0f, 1f)] private float moduleRewardChance = 0.5f;
+        [SerializeField, Min(1)] private int minScrapReward = 10;
+        [SerializeField, Min(1)] private int maxScrapReward = 25;
+
         [Header("Hand-Crafted Rooms & Prefabs")]
         [FormerlySerializedAs("roomShellPrefabs")]
         [SerializeField] private RoomShell[] roomPrefabs = Array.Empty<RoomShell>();
@@ -46,7 +52,7 @@ namespace ScrapCircuit.Arena
         [SerializeField] private RoomRepairStation repairStationPrefab;
         [SerializeField] private BossKeyPickup bossKeyPickupPrefab;
         [SerializeField] private ExtractionPad extractionPadPrefab;
-        [SerializeField] private GameObject[] bonusModulePickupPrefabs = Array.Empty<GameObject>();
+        [SerializeField] private ScrapPickup scrapPickupPrefab;
 
         public string StageId => stageId;
         public string DisplayName => displayName;
@@ -65,9 +71,12 @@ namespace ScrapCircuit.Arena
         public GameObject BossEnemyPrefab => bossEnemyPrefab;
         public RoomHazardPress HydraulicPressPrefab => hydraulicPressPrefab;
         public RoomRepairStation RepairStationPrefab => repairStationPrefab;
+        public float ModuleRewardChance => Mathf.Clamp01(moduleRewardChance);
+        public int MinScrapReward => Mathf.Max(1, minScrapReward);
+        public int MaxScrapReward => Mathf.Max(MinScrapReward, maxScrapReward);
         public BossKeyPickup BossKeyPickupPrefab => bossKeyPickupPrefab;
         public ExtractionPad ExtractionPadPrefab => extractionPadPrefab;
-        public GameObject[] BonusModulePickupPrefabs => bonusModulePickupPrefabs;
+        public ScrapPickup ScrapPickupPrefab => scrapPickupPrefab;
 
         public float GetEnemyBudget(int roomIndex, CircuitBusType activeBus, bool isOverloaded)
         {

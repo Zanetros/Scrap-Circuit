@@ -274,5 +274,79 @@ namespace ScrapCircuit.Tests.EditMode
                 UnityEngine.Object.DestroyImmediate(playerObj);
             }
         }
+
+        [Test]
+        public void ScrapWallet_TracksBalanceSpendingAndReset()
+        {
+            var wallet = new ScrapWallet();
+            int lastEventValue = -1;
+            wallet.BalanceChanged += v => lastEventValue = v;
+
+            Assert.That(wallet.Balance, Is.EqualTo(0));
+            Assert.That(wallet.Add(15), Is.EqualTo(15));
+            Assert.That(lastEventValue, Is.EqualTo(15));
+
+            Assert.That(wallet.TrySpend(20), Is.False);
+            Assert.That(wallet.Balance, Is.EqualTo(15));
+
+            Assert.That(wallet.TrySpend(10), Is.True);
+            Assert.That(wallet.Balance, Is.EqualTo(5));
+            Assert.That(lastEventValue, Is.EqualTo(5));
+
+            wallet.Reset();
+            Assert.That(wallet.Balance, Is.EqualTo(0));
+            Assert.That(lastEventValue, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void RoomRewardPlanner_OnlyPicksFromRoomEnemiesOrFallsBackToScrap()
+        {
+            var eligible = new[] { 1, 3 };
+
+            for (int seed = 100; seed < 120; seed++)
+            {
+                RoomRewardDecision alwaysModule = RoomRewardPlanner.PlanNormalRoomReward(
+                    eligible,
+                    moduleDropChance: 1f,
+                    minScrap: 10,
+                    maxScrap: 20,
+                    isOverloaded: false,
+                    seed: seed);
+
+                Assert.That(alwaysModule.Kind, Is.EqualTo(RoomRewardKind.Module));
+                Assert.That(eligible, Does.Contain(alwaysModule.EnemyPoolIndex));
+            }
+
+            RoomRewardDecision alwaysScrap = RoomRewardPlanner.PlanNormalRoomReward(
+                eligible,
+                moduleDropChance: 0f,
+                minScrap: 10,
+                maxScrap: 20,
+                isOverloaded: false,
+                seed: 55);
+            Assert.That(alwaysScrap.Kind, Is.EqualTo(RoomRewardKind.Scrap));
+            Assert.That(alwaysScrap.ScrapAmount, Is.InRange(10, 20));
+
+            RoomRewardDecision noEligibleEnemies = RoomRewardPlanner.PlanNormalRoomReward(
+                Array.Empty<int>(),
+                moduleDropChance: 1f,
+                minScrap: 10,
+                maxScrap: 10,
+                isOverloaded: true,
+                seed: 55);
+            Assert.That(noEligibleEnemies.Kind, Is.EqualTo(RoomRewardKind.Scrap));
+            Assert.That(noEligibleEnemies.ScrapAmount, Is.EqualTo(15));
+        }
+
+        [Test]
+        public void HubSceneRules_IdentifiesMainHubOnly()
+        {
+            Assert.That(HubSceneRules.IsMainHubScene("MainHub"), Is.True);
+            Assert.That(HubSceneRules.IsMainHubScene("mainhub"), Is.True);
+            Assert.That(HubSceneRules.IsMainHubScene("Stage_Factory"), Is.False);
+            Assert.That(HubSceneRules.IsMainHubScene("Gym_Greybox"), Is.False);
+            Assert.That(HubSceneRules.IsMainHubScene(string.Empty), Is.False);
+            Assert.That(HubSceneRules.IsMainHubScene(null), Is.False);
+        }
     }
 }

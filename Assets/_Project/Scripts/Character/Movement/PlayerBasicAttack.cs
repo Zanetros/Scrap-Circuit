@@ -1,5 +1,6 @@
 using ScrapCircuit.Circuit;
 using ScrapCircuit.Combat;
+using ScrapCircuit.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Pool;
@@ -128,7 +129,7 @@ namespace ScrapCircuit.Character
 
         private void Update()
         {
-            if (Time.timeScale <= 0f)
+            if (Time.timeScale <= 0f || HubSceneRules.IsMainHubScene(gameObject.scene.name))
             {
                 return;
             }

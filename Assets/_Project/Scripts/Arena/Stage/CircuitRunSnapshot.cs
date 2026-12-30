@@ -20,6 +20,7 @@ namespace ScrapCircuit.Arena
         public bool OptionAOverloads;
         public bool OptionBOverloads;
         public int RemainingEnemies;
+        public int ScrapBalance;
         public IReadOnlyList<CircuitBusType> RoutedHistory;
     }
 }

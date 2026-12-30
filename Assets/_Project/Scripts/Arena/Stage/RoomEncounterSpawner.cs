@@ -12,12 +12,14 @@ namespace ScrapCircuit.Arena
     {
         private readonly List<HealthComponent> _activeEnemies = new List<HealthComponent>();
         private readonly List<EnemySpawnIndicator> _activeIndicators = new List<EnemySpawnIndicator>();
+        private readonly List<int> _spawnedEnemyPoolIndices = new List<int>();
         private readonly EnemySpawnIndicatorPool _indicatorPool;
 
         public event Action<int> AliveCountChanged;
         public event Action EncounterCleared;
 
         public int AliveCount => _activeEnemies.Count;
+        public IReadOnlyList<int> SpawnedEnemyPoolIndices => _spawnedEnemyPoolIndices;
 
         public RoomEncounterSpawner(Transform poolParent)
         {
@@ -28,6 +30,7 @@ namespace ScrapCircuit.Arena
         public void Reset()
         {
             _activeEnemies.Clear();
+            _spawnedEnemyPoolIndices.Clear();
             ReleaseAllIndicators();
         }
 
@@ -59,8 +62,14 @@ namespace ScrapCircuit.Arena
 
             for (int i = 0; i < count; i++)
             {
-                GameObject prefab = pool[planned[i]].enemyPrefab;
+                int poolIndex = planned[i];
+                GameObject prefab = pool[poolIndex].enemyPrefab;
                 if (prefab == null) continue;
+
+                if (!_spawnedEnemyPoolIndices.Contains(poolIndex))
+                {
+                    _spawnedEnemyPoolIndices.Add(poolIndex);
+                }
 
                 GameObject enemy = UnityEngine.Object.Instantiate(prefab, positions[i], Quaternion.identity, room.Shell.DynamicContentRoot);
                 ConfigureEnemy(enemy, playerTransform, speedMultiplier);

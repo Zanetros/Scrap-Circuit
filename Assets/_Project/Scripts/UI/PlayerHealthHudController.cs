@@ -11,6 +11,7 @@ namespace ScrapCircuit.UI
         [SerializeField] private HealthComponent playerHealth;
 
         private UIDocument _uiDocument;
+        private VisualElement _healthPanel;
         private Label _valueLabel;
         private VisualElement _barFill;
 
@@ -81,8 +82,15 @@ namespace ScrapCircuit.UI
             }
 
             VisualElement root = _uiDocument.rootVisualElement;
+            _healthPanel = root.Q<VisualElement>("health-panel");
             _valueLabel = root.Q<Label>("health-value");
             _barFill = root.Q<VisualElement>("health-bar-fill");
+
+            if (_healthPanel != null)
+            {
+                bool hideInHub = HubSceneRules.IsMainHubScene(gameObject.scene.name);
+                _healthPanel.style.display = hideInHub ? DisplayStyle.None : DisplayStyle.Flex;
+            }
         }
 
         private void OnHealthChanged(float current, float max)
