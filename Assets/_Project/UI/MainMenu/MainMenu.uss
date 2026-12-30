@@ -7,29 +7,58 @@
 }
 
 .menu-panel {
-    width: 780px;
-    padding: 64px 72px;
+    width: 720px;
+    max-width: 92%;
+    max-height: 92%;
+    padding: 48px 56px;
     background-color: rgb(17, 24, 36);
     border-width: 3px;
     border-color: rgb(56, 189, 248);
     border-radius: 10px;
     align-items: center;
+    overflow: hidden;
+}
+
+.menu-panel--controls {
+    padding: 34px 44px;
+}
+
+.menu-panel--hidden {
+    display: none;
 }
 
 .menu-title {
+    width: 100%;
     color: rgb(248, 250, 252);
-    font-size: 78px;
+    font-size: 56px;
     -unity-font-style: bold;
-    letter-spacing: 8px;
+    letter-spacing: 5px;
     -unity-text-align: middle-center;
-    margin-bottom: 22px;
+    white-space: normal;
+    margin-bottom: 20px;
+}
+
+.controls-title {
+    width: 100%;
+    color: rgb(248, 250, 252);
+    font-size: 32px;
+    -unity-font-style: bold;
+    letter-spacing: 4px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    margin-bottom: 14px;
 }
 
 .menu-divider {
-    width: 380px;
+    width: 340px;
+    max-width: 80%;
     height: 4px;
     background-color: rgb(56, 189, 248);
-    margin-bottom: 48px;
+    margin-bottom: 40px;
+}
+
+.menu-divider--compact {
+    margin-bottom: 22px;
 }
 
 .menu-buttons {
@@ -38,16 +67,18 @@
 }
 
 .menu-btn {
-    height: 76px;
+    height: 68px;
     border-radius: 8px;
     border-width: 2px;
-    font-size: 26px;
+    font-size: 24px;
     -unity-font-style: bold;
-    letter-spacing: 4px;
+    letter-spacing: 3px;
     color: rgb(248, 250, 252);
     background-color: rgb(30, 41, 59);
     border-color: rgb(100, 116, 139);
-    margin-bottom: 20px;
+    margin-bottom: 16px;
+    white-space: normal;
+    overflow: hidden;
 }
 
 .menu-btn:hover,
@@ -60,7 +91,79 @@
 }
 
 .menu-btn--secondary {
-    height: 64px;
-    font-size: 22px;
+    height: 58px;
+    font-size: 20px;
+}
+
+.menu-btn--last {
     margin-bottom: 0;
+}
+
+.controls-table {
+    width: 100%;
+    margin-bottom: 22px;
+}
+
+.controls-header {
+    flex-direction: row;
+    padding: 8px 12px;
+    margin-bottom: 4px;
+    background-color: rgb(24, 33, 47);
+    border-radius: 4px;
+}
+
+.controls-header-text {
+    color: rgb(148, 163, 184);
+    font-size: 13px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.control-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 7px 12px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(71, 85, 105, 0.35);
+}
+
+.control-row--last {
+    border-bottom-width: 0;
+}
+
+.controls-col-action {
+    width: 38%;
+    min-width: 0;
+    padding-right: 8px;
+}
+
+.controls-col-kb {
+    width: 32%;
+    min-width: 0;
+    padding-right: 8px;
+}
+
+.controls-col-pad {
+    width: 30%;
+    min-width: 0;
+}
+
+.control-action {
+    color: rgb(241, 245, 249);
+    font-size: 15px;
+    -unity-font-style: bold;
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.control-key {
+    color: rgb(125, 211, 252);
+    font-size: 14px;
+    margin: 0;
+    padding: 0;
+    white-space: normal;
 }

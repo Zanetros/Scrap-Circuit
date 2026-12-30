@@ -20,7 +20,7 @@ MonoBehaviour:
   attackRange: 6
   attackExitRange: 6.8
   aimAngleTolerance: 48
-  aimTurnSpeed: 14
+  aimTurnSpeed: 20
   windupDuration: 0.12
   burstDuration: 1.45
   cooldownDuration: 0.45

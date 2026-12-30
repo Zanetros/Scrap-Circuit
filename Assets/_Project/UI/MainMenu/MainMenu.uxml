@@ -2,13 +2,72 @@
     <ui:Style src="project://database/Assets/_Project/UI/MainMenu/MainMenu.uss" />
     <ui:Style src="project://database/Assets/_Project/UI/HUD/PerformanceHUD.uss" />
     <ui:VisualElement name="menu-root" class="menu-root">
-        <ui:VisualElement class="menu-panel">
+        <ui:VisualElement name="main-panel" class="menu-panel">
             <ui:Label text="SCRAP CIRCUIT" class="menu-title" />
             <ui:VisualElement class="menu-divider" />
 
             <ui:VisualElement class="menu-buttons">
-                <ui:Button name="btn-play" text="PLAY" class="menu-btn menu-btn--primary" />
-                <ui:Button name="btn-quit" text="QUIT" class="menu-btn menu-btn--secondary" />
+                <ui:Button name="btn-play" text="JOGAR" class="menu-btn menu-btn--primary" />
+                <ui:Button name="btn-controls" text="CONTROLES" class="menu-btn menu-btn--secondary" />
+                <ui:Button name="btn-quit" text="SAIR" class="menu-btn menu-btn--secondary menu-btn--last" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="controls-panel" class="menu-panel menu-panel--controls menu-panel--hidden">
+            <ui:Label text="CONTROLES" class="controls-title" />
+            <ui:VisualElement class="menu-divider menu-divider--compact" />
+
+            <ui:VisualElement class="controls-table">
+                <ui:VisualElement class="controls-header">
+                    <ui:Label text="AÇÃO" class="controls-col-action controls-header-text" />
+                    <ui:Label text="TECLADO / MOUSE" class="controls-col-kb controls-header-text" />
+                    <ui:Label text="CONTROLE" class="controls-col-pad controls-header-text" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="control-row">
+                    <ui:Label text="Mover" class="controls-col-action control-action" />
+                    <ui:Label text="WASD / Setas" class="controls-col-kb control-key" />
+                    <ui:Label text="Analógico Esq." class="controls-col-pad control-key" />
+                </ui:VisualElement>
+                <ui:VisualElement class="control-row">
+                    <ui:Label text="Mirar" class="controls-col-action control-action" />
+                    <ui:Label text="Mouse" class="controls-col-kb control-key" />
+                    <ui:Label text="Analógico Dir." class="controls-col-pad control-key" />
+                </ui:VisualElement>
+                <ui:VisualElement class="control-row">
+                    <ui:Label text="Atirar / Arma Esq." class="controls-col-action control-action" />
+                    <ui:Label text="Clique Esq." class="controls-col-kb control-key" />
+                    <ui:Label text="LB" class="controls-col-pad control-key" />
+                </ui:VisualElement>
+                <ui:VisualElement class="control-row">
+                    <ui:Label text="Arma Direita" class="controls-col-action control-action" />
+                    <ui:Label text="Clique Dir." class="controls-col-kb control-key" />
+                    <ui:Label text="RB" class="controls-col-pad control-key" />
+                </ui:VisualElement>
+                <ui:VisualElement class="control-row">
+                    <ui:Label text="Dash" class="controls-col-action control-action" />
+                    <ui:Label text="Espaço" class="controls-col-kb control-key" />
+                    <ui:Label text="RT" class="controls-col-pad control-key" />
+                </ui:VisualElement>
+                <ui:VisualElement class="control-row">
+                    <ui:Label text="Equipar Módulo" class="controls-col-action control-action" />
+                    <ui:Label text="Q" class="controls-col-kb control-key" />
+                    <ui:Label text="X / Quadrado" class="controls-col-pad control-key" />
+                </ui:VisualElement>
+                <ui:VisualElement class="control-row">
+                    <ui:Label text="Abrir Porta" class="controls-col-action control-action" />
+                    <ui:Label text="Clique Esq." class="controls-col-kb control-key" />
+                    <ui:Label text="X / Quadrado" class="controls-col-pad control-key" />
+                </ui:VisualElement>
+                <ui:VisualElement class="control-row control-row--last">
+                    <ui:Label text="Pausar" class="controls-col-action control-action" />
+                    <ui:Label text="ESC" class="controls-col-kb control-key" />
+                    <ui:Label text="Start" class="controls-col-pad control-key" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="menu-buttons">
+                <ui:Button name="btn-controls-back" text="VOLTAR" class="menu-btn menu-btn--secondary menu-btn--last" />
             </ui:VisualElement>
         </ui:VisualElement>
 

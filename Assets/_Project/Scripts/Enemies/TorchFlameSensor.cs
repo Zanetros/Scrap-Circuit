@@ -78,6 +78,26 @@ namespace ScrapCircuit.Enemies
                 return false;
             }
 
+            ParticleSystem.MainModule main = particles.main;
+            Transform spaceTransform = null;
+            if (main.simulationSpace == ParticleSystemSimulationSpace.Local)
+            {
+                spaceTransform = particles.transform;
+            }
+            else if (main.simulationSpace == ParticleSystemSimulationSpace.Custom)
+            {
+                spaceTransform = main.customSimulationSpace;
+            }
+
+            if (spaceTransform != null)
+            {
+                int count = Mathf.Min(aliveCount, buffer.Length);
+                for (int i = 0; i < count; i++)
+                {
+                    buffer[i].position = spaceTransform.TransformPoint(buffer[i].position);
+                }
+            }
+
             return HasOverlappingParticleInBuffer(buffer, aliveCount, targetPosition, hitRadius);
         }
 

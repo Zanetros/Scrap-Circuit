@@ -14,13 +14,16 @@
 }
 
 .modal-card {
-    width: 440px;
+    width: 460px;
+    max-width: 92%;
+    max-height: 92%;
     padding: 24px 26px;
     background-color: rgb(16, 22, 32);
     border-width: 2px;
     border-color: rgb(56, 189, 248);
     border-radius: 6px;
     align-items: center;
+    overflow: hidden;
 }
 
 .modal-kicker {
@@ -51,11 +54,13 @@
 }
 
 .module-name {
+    width: 100%;
     color: rgb(248, 250, 252);
     font-size: 22px;
     -unity-font-style: bold;
     margin-bottom: 16px;
     -unity-text-align: middle-center;
+    white-space: normal;
 }
 
 .stats-row {
@@ -67,14 +72,18 @@
 
 .stat-box {
     flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
     background-color: rgb(24, 33, 47);
     border-width: 1px;
     border-color: rgba(100, 116, 139, 0.45);
     border-radius: 4px;
-    padding: 10px 12px;
+    padding: 10px 10px;
     align-items: center;
+    justify-content: center;
     margin-left: 4px;
     margin-right: 4px;
+    overflow: hidden;
 }
 
 .stat-label {
@@ -83,12 +92,17 @@
     -unity-font-style: bold;
     letter-spacing: 1px;
     margin-bottom: 4px;
+    white-space: normal;
+    -unity-text-align: middle-center;
 }
 
 .stat-value {
+    width: 100%;
     color: rgb(248, 250, 252);
-    font-size: 18px;
+    font-size: 15px;
     -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
 }
 
 .stat-value--range {
@@ -105,9 +119,11 @@
 }
 
 .section-prompt {
+    width: 100%;
     color: rgb(203, 213, 225);
     font-size: 14px;
     -unity-text-align: middle-center;
+    white-space: normal;
     margin-bottom: 12px;
 }
 
@@ -178,10 +194,12 @@
 }
 
 .socket-slot-caption {
+    max-width: 108px;
     color: rgb(148, 163, 184);
     font-size: 12px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
+    white-space: normal;
     margin-top: 6px;
 }
 

@@ -106,17 +106,23 @@ namespace ScrapCircuit.UI
             pill.style.paddingRight = 18;
             pill.style.paddingTop = 8;
             pill.style.paddingBottom = 8;
+            pill.style.maxWidth = 760;
             pill.style.alignItems = Align.Center;
+            pill.style.overflow = Overflow.Hidden;
 
             _roomTitleLabel = new Label("FASE 1: A FÁBRICA · SALA 1/5");
             _roomTitleLabel.style.color = new Color(241f / 255f, 245f / 255f, 249f / 255f, 1f);
             _roomTitleLabel.style.fontSize = 15;
             _roomTitleLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
+            _roomTitleLabel.style.whiteSpace = WhiteSpace.Normal;
+            _roomTitleLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
 
             _busBadgeLabel = new Label("CIRCUITO NEUTRO");
             _busBadgeLabel.style.color = CircuitBusInfo.GetColor(CircuitBusType.None);
             _busBadgeLabel.style.fontSize = 12;
             _busBadgeLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
+            _busBadgeLabel.style.whiteSpace = WhiteSpace.Normal;
+            _busBadgeLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
             _busBadgeLabel.style.marginTop = 3;
 
             _scrapLabel = new Label("SUCATA: 0");
@@ -165,16 +171,22 @@ namespace ScrapCircuit.UI
             promptCard.style.paddingRight = 22;
             promptCard.style.paddingTop = 10;
             promptCard.style.paddingBottom = 10;
+            promptCard.style.maxWidth = 760;
             promptCard.style.alignItems = Align.Center;
+            promptCard.style.overflow = Overflow.Hidden;
 
             _promptTitleLabel = new Label();
             _promptTitleLabel.style.color = Color.white;
             _promptTitleLabel.style.fontSize = 15;
             _promptTitleLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
+            _promptTitleLabel.style.whiteSpace = WhiteSpace.Normal;
+            _promptTitleLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
 
             _promptSubLabel = new Label();
             _promptSubLabel.style.color = new Color(203f / 255f, 213f / 255f, 225f / 255f, 1f);
             _promptSubLabel.style.fontSize = 13;
+            _promptSubLabel.style.whiteSpace = WhiteSpace.Normal;
+            _promptSubLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
             _promptSubLabel.style.marginTop = 4;
 
             promptCard.Add(_promptTitleLabel);

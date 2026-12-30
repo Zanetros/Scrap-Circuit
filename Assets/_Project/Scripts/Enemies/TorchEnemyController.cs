@@ -198,6 +198,7 @@ namespace ScrapCircuit.Enemies
 
             if (hasLos && distance <= AttackRange)
             {
+                _agent.updateRotation = false;
                 FaceDirection(toTarget, dt);
 
                 float angle = toTarget.sqrMagnitude > 0.001f
@@ -209,11 +210,16 @@ namespace ScrapCircuit.Enemies
                     EnterWindup();
                 }
             }
+            else
+            {
+                _agent.updateRotation = true;
+            }
         }
 
         private void UpdateWindup(float dt, Vector3 toTarget, float distance)
         {
             _agent.isStopped = false;
+            _agent.updateRotation = false;
             _agent.speed = MoveSpeed * firingMoveSpeedMultiplier;
             _agent.stoppingDistance = Mathf.Min(StoppingDistance, 1.5f);
             UpdateDestination(dt);
@@ -242,6 +248,7 @@ namespace ScrapCircuit.Enemies
             }
 
             _agent.isStopped = false;
+            _agent.updateRotation = false;
             _agent.speed = MoveSpeed * firingMoveSpeedMultiplier;
             _agent.stoppingDistance = 1.4f;
             UpdateDestination(dt);
@@ -264,6 +271,7 @@ namespace ScrapCircuit.Enemies
         private void UpdateCooldown(float dt, Vector3 toTarget, float distance)
         {
             _agent.isStopped = false;
+            _agent.updateRotation = true;
             UpdateDestination(dt);
 
             _stateTimer -= dt;
@@ -401,6 +409,15 @@ namespace ScrapCircuit.Enemies
                 _agent.autoBraking = true;
                 _agent.autoRepath = true;
                 _agent.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
+            }
+
+            if (torchFlameParticles != null)
+            {
+                ParticleSystem.MainModule main = torchFlameParticles.main;
+                if (main.simulationSpace != ParticleSystemSimulationSpace.Local)
+                {
+                    main.simulationSpace = ParticleSystemSimulationSpace.Local;
+                }
             }
 
             if (autoMatchFlameToRange)

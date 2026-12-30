@@ -3,44 +3,103 @@
     <ui:VisualElement name="pause-overlay" class="pause-overlay pause-overlay--hidden">
         <ui:VisualElement name="pause-card" class="pause-card">
             <ui:Label text="PAUSED" class="pause-title" />
-            <ui:Label text="AUDIO" class="pause-section-title" />
 
-            <ui:VisualElement class="volume-row">
-                <ui:VisualElement class="volume-row-header">
-                    <ui:Label text="Master" class="volume-label" />
-                    <ui:Label name="val-master" text="100%" class="volume-percent" />
-                </ui:VisualElement>
-                <ui:Slider name="slider-master" low-value="0" high-value="1" value="1" class="volume-slider" />
+            <ui:VisualElement class="pause-tabs">
+                <ui:Button name="tab-audio" text="ÁUDIO" class="pause-tab pause-tab--active" />
+                <ui:Button name="tab-controls" text="CONTROLES" class="pause-tab" />
             </ui:VisualElement>
 
-            <ui:VisualElement class="volume-row">
-                <ui:VisualElement class="volume-row-header">
-                    <ui:Label text="Player" class="volume-label" />
-                    <ui:Label name="val-player" text="100%" class="volume-percent" />
+            <ui:VisualElement name="panel-audio" class="pause-tab-panel">
+                <ui:Label text="VOLUME" class="pause-section-title" />
+
+                <ui:VisualElement class="volume-row">
+                    <ui:VisualElement class="volume-row-header">
+                        <ui:Label text="Master" class="volume-label" />
+                        <ui:Label name="val-master" text="100%" class="volume-percent" />
+                    </ui:VisualElement>
+                    <ui:Slider name="slider-master" low-value="0" high-value="1" value="1" class="volume-slider" />
                 </ui:VisualElement>
-                <ui:Slider name="slider-player" low-value="0" high-value="1" value="1" class="volume-slider" />
+
+                <ui:VisualElement class="volume-row">
+                    <ui:VisualElement class="volume-row-header">
+                        <ui:Label text="Player" class="volume-label" />
+                        <ui:Label name="val-player" text="100%" class="volume-percent" />
+                    </ui:VisualElement>
+                    <ui:Slider name="slider-player" low-value="0" high-value="1" value="1" class="volume-slider" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="volume-row">
+                    <ui:VisualElement class="volume-row-header">
+                        <ui:Label text="Enemies" class="volume-label" />
+                        <ui:Label name="val-enemies" text="100%" class="volume-percent" />
+                    </ui:VisualElement>
+                    <ui:Slider name="slider-enemies" low-value="0" high-value="1" value="1" class="volume-slider" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="volume-row">
+                    <ui:VisualElement class="volume-row-header">
+                        <ui:Label text="Music" class="volume-label" />
+                        <ui:Label name="val-music" text="100%" class="volume-percent" />
+                    </ui:VisualElement>
+                    <ui:Slider name="slider-music" low-value="0" high-value="1" value="1" class="volume-slider" />
+                </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:VisualElement class="volume-row">
-                <ui:VisualElement class="volume-row-header">
-                    <ui:Label text="Enemies" class="volume-label" />
-                    <ui:Label name="val-enemies" text="100%" class="volume-percent" />
-                </ui:VisualElement>
-                <ui:Slider name="slider-enemies" low-value="0" high-value="1" value="1" class="volume-slider" />
-            </ui:VisualElement>
+            <ui:VisualElement name="panel-controls" class="pause-tab-panel pause-tab-panel--hidden">
+                <ui:Label text="CONTROLES ESSENCIAIS" class="pause-section-title" />
 
-            <ui:VisualElement class="volume-row">
-                <ui:VisualElement class="volume-row-header">
-                    <ui:Label text="Music" class="volume-label" />
-                    <ui:Label name="val-music" text="100%" class="volume-percent" />
+                <ui:VisualElement class="controls-header">
+                    <ui:Label text="AÇÃO" class="controls-col-action controls-header-text" />
+                    <ui:Label text="TECLADO / MOUSE" class="controls-col-kb controls-header-text" />
+                    <ui:Label text="CONTROLE" class="controls-col-pad controls-header-text" />
                 </ui:VisualElement>
-                <ui:Slider name="slider-music" low-value="0" high-value="1" value="1" class="volume-slider" />
+
+                <ui:VisualElement class="control-row">
+                    <ui:Label text="Mover" class="controls-col-action control-action" />
+                    <ui:Label text="WASD / Setas" class="controls-col-kb control-key" />
+                    <ui:Label text="Analógico Esq." class="controls-col-pad control-key" />
+                </ui:VisualElement>
+                <ui:VisualElement class="control-row">
+                    <ui:Label text="Mirar" class="controls-col-action control-action" />
+                    <ui:Label text="Mouse" class="controls-col-kb control-key" />
+                    <ui:Label text="Analógico Dir." class="controls-col-pad control-key" />
+                </ui:VisualElement>
+                <ui:VisualElement class="control-row">
+                    <ui:Label text="Atirar / Arma Esq." class="controls-col-action control-action" />
+                    <ui:Label text="Clique Esq." class="controls-col-kb control-key" />
+                    <ui:Label text="LB" class="controls-col-pad control-key" />
+                </ui:VisualElement>
+                <ui:VisualElement class="control-row">
+                    <ui:Label text="Arma Direita" class="controls-col-action control-action" />
+                    <ui:Label text="Clique Dir." class="controls-col-kb control-key" />
+                    <ui:Label text="RB" class="controls-col-pad control-key" />
+                </ui:VisualElement>
+                <ui:VisualElement class="control-row">
+                    <ui:Label text="Dash" class="controls-col-action control-action" />
+                    <ui:Label text="Espaço" class="controls-col-kb control-key" />
+                    <ui:Label text="RT" class="controls-col-pad control-key" />
+                </ui:VisualElement>
+                <ui:VisualElement class="control-row">
+                    <ui:Label text="Equipar Módulo" class="controls-col-action control-action" />
+                    <ui:Label text="Q" class="controls-col-kb control-key" />
+                    <ui:Label text="X / Quadrado" class="controls-col-pad control-key" />
+                </ui:VisualElement>
+                <ui:VisualElement class="control-row">
+                    <ui:Label text="Abrir Porta" class="controls-col-action control-action" />
+                    <ui:Label text="Clique Esq." class="controls-col-kb control-key" />
+                    <ui:Label text="X / Quadrado" class="controls-col-pad control-key" />
+                </ui:VisualElement>
+                <ui:VisualElement class="control-row control-row--last">
+                    <ui:Label text="Pausar" class="controls-col-action control-action" />
+                    <ui:Label text="ESC" class="controls-col-kb control-key" />
+                    <ui:Label text="Start" class="controls-col-pad control-key" />
+                </ui:VisualElement>
             </ui:VisualElement>
 
             <ui:VisualElement class="pause-actions">
-                <ui:Button name="btn-resume" text="Resume" class="pause-btn pause-btn--primary" />
-                <ui:Button name="btn-restart" text="Restart" class="pause-btn pause-btn--secondary" />
-                <ui:Button name="btn-main-menu" text="Main Menu" class="pause-btn pause-btn--secondary" />
+                <ui:Button name="btn-resume" text="Continuar" class="pause-btn pause-btn--primary" />
+                <ui:Button name="btn-restart" text="Recomeçar" class="pause-btn pause-btn--secondary" />
+                <ui:Button name="btn-main-menu" text="Menu Principal" class="pause-btn pause-btn--secondary" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

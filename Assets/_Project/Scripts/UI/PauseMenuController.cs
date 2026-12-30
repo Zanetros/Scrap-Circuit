@@ -20,6 +20,10 @@ namespace ScrapCircuit.UI
         private InputAction _runtimeFallbackPause;
 
         private VisualElement _overlay;
+        private Button _audioTabButton;
+        private Button _controlsTabButton;
+        private VisualElement _audioPanel;
+        private VisualElement _controlsPanel;
         private Slider _masterSlider;
         private Slider _playerSlider;
         private Slider _enemiesSlider;
@@ -162,6 +166,7 @@ namespace ScrapCircuit.UI
             AudioListener.pause = true;
 
             SyncSlidersFromSettings();
+            ShowAudioTab();
             _overlay?.RemoveFromClassList("pause-overlay--hidden");
             MenuFocusUtility.ApplyInitialFocus(_resumeButton, _overlay);
         }
@@ -217,6 +222,11 @@ namespace ScrapCircuit.UI
             VisualElement root = _uiDocument.rootVisualElement;
             _overlay = root.Q<VisualElement>("pause-overlay");
 
+            _audioTabButton = root.Q<Button>("tab-audio");
+            _controlsTabButton = root.Q<Button>("tab-controls");
+            _audioPanel = root.Q<VisualElement>("panel-audio");
+            _controlsPanel = root.Q<VisualElement>("panel-controls");
+
             _masterSlider = root.Q<Slider>("slider-master");
             _playerSlider = root.Q<Slider>("slider-player");
             _enemiesSlider = root.Q<Slider>("slider-enemies");
@@ -236,6 +246,8 @@ namespace ScrapCircuit.UI
             _enemiesSlider?.RegisterValueChangedCallback(OnEnemiesChanged);
             _musicSlider?.RegisterValueChangedCallback(OnMusicChanged);
 
+            if (_audioTabButton != null) _audioTabButton.clicked += ShowAudioTab;
+            if (_controlsTabButton != null) _controlsTabButton.clicked += ShowControlsTab;
             if (_resumeButton != null) _resumeButton.clicked += Resume;
             if (_restartButton != null) _restartButton.clicked += OnRestartClicked;
             if (_mainMenuButton != null) _mainMenuButton.clicked += OnMainMenuClicked;
@@ -248,9 +260,27 @@ namespace ScrapCircuit.UI
             _enemiesSlider?.UnregisterValueChangedCallback(OnEnemiesChanged);
             _musicSlider?.UnregisterValueChangedCallback(OnMusicChanged);
 
+            if (_audioTabButton != null) _audioTabButton.clicked -= ShowAudioTab;
+            if (_controlsTabButton != null) _controlsTabButton.clicked -= ShowControlsTab;
             if (_resumeButton != null) _resumeButton.clicked -= Resume;
             if (_restartButton != null) _restartButton.clicked -= OnRestartClicked;
             if (_mainMenuButton != null) _mainMenuButton.clicked -= OnMainMenuClicked;
+        }
+
+        private void ShowAudioTab()
+        {
+            _audioPanel?.RemoveFromClassList("pause-tab-panel--hidden");
+            _controlsPanel?.AddToClassList("pause-tab-panel--hidden");
+            _audioTabButton?.AddToClassList("pause-tab--active");
+            _controlsTabButton?.RemoveFromClassList("pause-tab--active");
+        }
+
+        private void ShowControlsTab()
+        {
+            _audioPanel?.AddToClassList("pause-tab-panel--hidden");
+            _controlsPanel?.RemoveFromClassList("pause-tab-panel--hidden");
+            _audioTabButton?.RemoveFromClassList("pause-tab--active");
+            _controlsTabButton?.AddToClassList("pause-tab--active");
         }
 
         private void SyncSlidersFromSettings()
