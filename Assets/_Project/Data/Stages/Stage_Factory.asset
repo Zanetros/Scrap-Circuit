@@ -27,6 +27,8 @@ MonoBehaviour:
   moduleRewardChance: 0.5
   minScrapReward: 10
   maxScrapReward: 25
+  maxRepairStationsPerRun: 1
+  workshopRepairChance: 0.45
   roomPrefabs:
   - {fileID: 3136947881921930664, guid: 17929b08faf56f74ba82157e1dcebb64, type: 3}
   - {fileID: 8279263647868756937, guid: e5564200aaea3b1428c63b7ed2894b5b, type: 3}

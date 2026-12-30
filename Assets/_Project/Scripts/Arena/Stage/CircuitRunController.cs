@@ -26,6 +26,7 @@ namespace ScrapCircuit.Arena
         private bool _isRoomCleared;
         private bool _isBossDefeated;
         private bool _isKeyCollected;
+        private int _spawnedRepairStationsInRun;
 
         public event Action<CircuitRunSnapshot> StateChanged;
 
@@ -74,6 +75,7 @@ namespace ScrapCircuit.Arena
             int poolCount = stageDefinition.RoomPrefabs != null ? stageDefinition.RoomPrefabs.Length : 0;
             _roomPoolSelector = new RoomPoolSelector(poolCount, seed);
             _scrapWallet.Reset();
+            _spawnedRepairStationsInRun = 0;
             _isBossDefeated = false;
             _isKeyCollected = false;
             LoadCurrentRoom();
@@ -97,6 +99,17 @@ namespace ScrapCircuit.Arena
             int roomSeed = _runState.GetRoomSeed(_runState.CurrentRoomIndex);
             CircuitBusType dominantBus = _runState.GetDominantBus();
             RoomShell selectedRoomPrefab = SelectRoomPrefab(_runState.IsBossRoom);
+            CircuitBusProfile activeProfile = CircuitBusInfo.GetProfile(_runState.CurrentBus);
+
+            bool spawnRepairStation = RoomRewardPlanner.ShouldSpawnRepairStation(
+                _runState.IsBossRoom,
+                _runState.CurrentRoomIndex,
+                activeProfile.SpawnsRepairStation,
+                _runState.IsOverloaded,
+                _spawnedRepairStationsInRun,
+                stageDefinition.MaxRepairStationsPerRun,
+                stageDefinition.WorkshopRepairChance,
+                roomSeed);
 
             _currentRoom = roomBuilder.BuildRoom(
                 stageDefinition,
@@ -106,9 +119,15 @@ namespace ScrapCircuit.Arena
                 _runState.IsOverloaded,
                 _runState.IsBossRoom,
                 dominantBus,
-                _runState.RoutedHistory);
+                _runState.RoutedHistory,
+                spawnRepairStation);
 
             if (_currentRoom == null) return;
+
+            if (_currentRoom.RepairStation != null)
+            {
+                _spawnedRepairStationsInRun++;
+            }
 
             BindRoomDoors(_currentRoom.Shell);
             WarpPlayerToEntry(_currentRoom.Shell);

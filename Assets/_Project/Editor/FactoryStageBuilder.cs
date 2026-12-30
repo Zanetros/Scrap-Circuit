@@ -130,6 +130,8 @@ namespace ScrapCircuit.EditorTools
             so.FindProperty("moduleRewardChance").floatValue = 0.5f;
             so.FindProperty("minScrapReward").intValue = 10;
             so.FindProperty("maxScrapReward").intValue = 25;
+            so.FindProperty("maxRepairStationsPerRun").intValue = 1;
+            so.FindProperty("workshopRepairChance").floatValue = 0.45f;
 
             SetObjectArray(so.FindProperty("roomPrefabs"), rooms);
             so.FindProperty("bossRoomPrefab").objectReferenceValue = bossRoom;

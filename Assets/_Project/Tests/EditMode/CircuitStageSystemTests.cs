@@ -348,5 +348,29 @@ namespace ScrapCircuit.Tests.EditMode
             Assert.That(HubSceneRules.IsMainHubScene(string.Empty), Is.False);
             Assert.That(HubSceneRules.IsMainHubScene(null), Is.False);
         }
+
+        [Test]
+        public void RoomRewardPlanner_EnforcesRepairStationScarcityAndBlocksBossRoom()
+        {
+            Assert.That(RoomRewardPlanner.ShouldSpawnRepairStation(
+                isBossRoom: true, roomIndex: 5, busAllowsRepair: true, isOverloaded: true,
+                spawnedRepairStationsInRun: 0, maxRepairStationsPerRun: 2, baseChance: 1f, seed: 42), Is.False);
+
+            Assert.That(RoomRewardPlanner.ShouldSpawnRepairStation(
+                isBossRoom: false, roomIndex: 0, busAllowsRepair: true, isOverloaded: false,
+                spawnedRepairStationsInRun: 0, maxRepairStationsPerRun: 1, baseChance: 1f, seed: 42), Is.False);
+
+            Assert.That(RoomRewardPlanner.ShouldSpawnRepairStation(
+                isBossRoom: false, roomIndex: 2, busAllowsRepair: false, isOverloaded: false,
+                spawnedRepairStationsInRun: 0, maxRepairStationsPerRun: 1, baseChance: 1f, seed: 42), Is.False);
+
+            Assert.That(RoomRewardPlanner.ShouldSpawnRepairStation(
+                isBossRoom: false, roomIndex: 2, busAllowsRepair: true, isOverloaded: false,
+                spawnedRepairStationsInRun: 1, maxRepairStationsPerRun: 1, baseChance: 1f, seed: 42), Is.False);
+
+            Assert.That(RoomRewardPlanner.ShouldSpawnRepairStation(
+                isBossRoom: false, roomIndex: 2, busAllowsRepair: true, isOverloaded: false,
+                spawnedRepairStationsInRun: 0, maxRepairStationsPerRun: 1, baseChance: 1f, seed: 42), Is.True);
+        }
     }
 }

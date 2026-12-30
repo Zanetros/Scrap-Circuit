@@ -54,5 +54,40 @@ namespace ScrapCircuit.Arena
 
             return new RoomRewardDecision(RoomRewardKind.Scrap, -1, amount);
         }
+
+        public static bool ShouldSpawnRepairStation(
+            bool isBossRoom,
+            int roomIndex,
+            bool busAllowsRepair,
+            bool isOverloaded,
+            int spawnedRepairStationsInRun,
+            int maxRepairStationsPerRun,
+            float baseChance,
+            int seed)
+        {
+            if (isBossRoom || roomIndex <= 0 || !busAllowsRepair)
+            {
+                return false;
+            }
+
+            if (maxRepairStationsPerRun <= 0 || spawnedRepairStationsInRun >= maxRepairStationsPerRun)
+            {
+                return false;
+            }
+
+            float chance = baseChance < 0f ? 0f : (baseChance > 1f ? 1f : baseChance);
+            if (isOverloaded)
+            {
+                chance = Math.Min(1f, chance * 1.5f);
+            }
+
+            if (chance <= 0f)
+            {
+                return false;
+            }
+
+            var rng = new System.Random(seed ^ 0x4A2F);
+            return rng.NextDouble() < chance;
+        }
     }
 }

@@ -29,7 +29,8 @@ namespace ScrapCircuit.Arena
             bool isOverloaded,
             bool isBossRoom,
             CircuitBusType bossDominantBus,
-            IReadOnlyList<CircuitBusType> routedHistory)
+            IReadOnlyList<CircuitBusType> routedHistory,
+            bool spawnRepairStation)
         {
             ClearCurrentRoom();
 
@@ -57,7 +58,7 @@ namespace ScrapCircuit.Arena
                 : 0;
 
             SpawnHazards(stage, instance, desiredHazards, roomSeed, isOverloaded && !isBossRoom);
-            SpawnRepairStationIfNeeded(stage, instance, busProfile.SpawnsRepairStation, !isBossRoom && isOverloaded);
+            SpawnRepairStationIfNeeded(stage, instance, !isBossRoom && spawnRepairStation, !isBossRoom && isOverloaded);
 
             Physics.SyncTransforms();
             shell.RebuildNavMesh();

@@ -110,9 +110,9 @@ namespace ScrapCircuit.Core
             new CircuitBusProfile(
                 CircuitBusType.Workshop,
                 "Oficina",
-                "Menos inimigos · estação de reparo",
-                "SOBRECARGA: reparo reforçado",
-                "Estação de reparo de emergência (1 uso)",
+                "Menos inimigos · chance de reparo",
+                "SOBRECARGA: maior chance de reparo reforçado",
+                "Supervisor padrão · sem sobrecarga",
                 new Color(0.3f, 0.95f, 0.45f, 1f),
                 0.8f, 0.8f, 0.94f, 0.94f, 1f, 1f, 1f, 1f,
                 false, true)

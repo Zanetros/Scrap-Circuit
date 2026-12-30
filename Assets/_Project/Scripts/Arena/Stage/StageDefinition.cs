@@ -41,6 +41,10 @@ namespace ScrapCircuit.Arena
         [SerializeField, Min(1)] private int minScrapReward = 10;
         [SerializeField, Min(1)] private int maxScrapReward = 25;
 
+        [Header("Repair Station Scarcity")]
+        [SerializeField, Min(0)] private int maxRepairStationsPerRun = 1;
+        [SerializeField, Range(0f, 1f)] private float workshopRepairChance = 0.45f;
+
         [Header("Hand-Crafted Rooms & Prefabs")]
         [FormerlySerializedAs("roomShellPrefabs")]
         [SerializeField] private RoomShell[] roomPrefabs = Array.Empty<RoomShell>();
@@ -74,6 +78,8 @@ namespace ScrapCircuit.Arena
         public float ModuleRewardChance => Mathf.Clamp01(moduleRewardChance);
         public int MinScrapReward => Mathf.Max(1, minScrapReward);
         public int MaxScrapReward => Mathf.Max(MinScrapReward, maxScrapReward);
+        public int MaxRepairStationsPerRun => Mathf.Max(0, maxRepairStationsPerRun);
+        public float WorkshopRepairChance => Mathf.Clamp01(workshopRepairChance);
         public BossKeyPickup BossKeyPickupPrefab => bossKeyPickupPrefab;
         public ExtractionPad ExtractionPadPrefab => extractionPadPrefab;
         public ScrapPickup ScrapPickupPrefab => scrapPickupPrefab;
