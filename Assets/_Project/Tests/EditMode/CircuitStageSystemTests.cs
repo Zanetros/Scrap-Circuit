@@ -433,5 +433,47 @@ namespace ScrapCircuit.Tests.EditMode
                 UnityEngine.Object.DestroyImmediate(host);
             }
         }
+
+        [Test]
+        public void EnemyCrowdCoordinator_DistributesFlankSlotsPrioritiesAndSeparation()
+        {
+            EnemyCrowdCoordinator.ClearAll();
+            var a = new GameObject("EnemyA");
+            var b = new GameObject("EnemyB");
+            var c = new GameObject("EnemyC");
+            try
+            {
+                a.transform.position = new Vector3(0f, 0f, 0f);
+                b.transform.position = new Vector3(0.4f, 0f, 0f);
+                c.transform.position = new Vector3(8f, 0f, 0f);
+
+                int pBoss = EnemyCrowdCoordinator.ComputeAvoidancePriority(EnemyCrowdRole.Boss, 0);
+                int pClose0 = EnemyCrowdCoordinator.Register(a.transform, EnemyCrowdRole.CloseRange, 1.8f);
+                int pClose1 = EnemyCrowdCoordinator.Register(b.transform, EnemyCrowdRole.CloseRange, 1.8f);
+                int pChaser = EnemyCrowdCoordinator.Register(c.transform, EnemyCrowdRole.MeleeChaser, 1.4f);
+
+                Assert.That(pBoss, Is.LessThan(pClose0));
+                Assert.That(pClose0, Is.Not.EqualTo(pClose1));
+                Assert.That(pClose0, Is.LessThan(pChaser));
+
+                Vector3 sepA = EnemyCrowdCoordinator.ComputeSeparationVector(a.transform, 1.8f);
+                Vector3 sepB = EnemyCrowdCoordinator.ComputeSeparationVector(b.transform, 1.8f);
+                Assert.That(sepA.x, Is.LessThan(0f));
+                Assert.That(sepB.x, Is.GreaterThan(0f));
+
+                Vector3 slot0 = EnemyCrowdCoordinator.ComputeRingSlotPosition(Vector3.zero, Vector3.zero, 0, 3, 3f);
+                Vector3 slot1 = EnemyCrowdCoordinator.ComputeRingSlotPosition(Vector3.zero, Vector3.zero, 1, 3, 3f);
+                Vector3 slot2 = EnemyCrowdCoordinator.ComputeRingSlotPosition(Vector3.zero, Vector3.zero, 2, 3, 3f);
+                Assert.That(Vector3.Distance(slot0, slot1), Is.GreaterThan(4.5f));
+                Assert.That(Vector3.Distance(slot1, slot2), Is.GreaterThan(4.5f));
+            }
+            finally
+            {
+                EnemyCrowdCoordinator.ClearAll();
+                UnityEngine.Object.DestroyImmediate(a);
+                UnityEngine.Object.DestroyImmediate(b);
+                UnityEngine.Object.DestroyImmediate(c);
+            }
+        }
     }
 }

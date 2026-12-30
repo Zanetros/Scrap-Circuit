@@ -67,6 +67,7 @@ namespace ScrapCircuit.Enemies
         private float _stateTimer;
         private float _attackTimer = 1.4f;
         private float _summonTimer = 5f;
+        private int _avoidancePriority = 20;
         private float _repathTimer;
         private Vector3 _chargeDirection;
         private bool _chargeHitDealt;
@@ -118,6 +119,7 @@ namespace ScrapCircuit.Enemies
 
         private void OnEnable()
         {
+            _avoidancePriority = EnemyCrowdCoordinator.Register(transform, EnemyCrowdRole.Boss, 2.6f);
             _health.Died += OnBossDied;
             if (_target == null) SetTarget(PlayerLocator.Transform);
             ApplyAgentSettings();
@@ -125,6 +127,7 @@ namespace ScrapCircuit.Enemies
 
         private void OnDisable()
         {
+            EnemyCrowdCoordinator.Unregister(transform);
             _health.Died -= OnBossDied;
         }
 
@@ -338,6 +341,7 @@ namespace ScrapCircuit.Enemies
             _agent.acceleration = acceleration;
             _agent.angularSpeed = angularSpeed;
             _agent.stoppingDistance = 4.5f;
+            _agent.avoidancePriority = _avoidancePriority;
         }
 
         private void StopAgent()

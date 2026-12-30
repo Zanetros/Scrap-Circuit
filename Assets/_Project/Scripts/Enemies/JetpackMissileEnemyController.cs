@@ -52,6 +52,7 @@ namespace ScrapCircuit.Enemies
         private ParticleSystem _rightFlame;
         private float _repathTimer;
         private float _fireTimer;
+        private int _avoidancePriority = 70;
         private float _hoverPhaseOffset;
 
         private void Awake()
@@ -87,6 +88,7 @@ namespace ScrapCircuit.Enemies
                 _cachedCamera = Camera.main;
             }
 
+            _avoidancePriority = EnemyCrowdCoordinator.Register(transform, EnemyCrowdRole.Artillery, 2.3f);
             ApplyAgentSettings();
             _repathTimer = 0f;
             _fireTimer = fireCooldown * 0.55f;
@@ -95,6 +97,7 @@ namespace ScrapCircuit.Enemies
 
         private void OnDisable()
         {
+            EnemyCrowdCoordinator.Unregister(transform);
             SetThrustersPlaying(false);
         }
 
@@ -157,18 +160,49 @@ namespace ScrapCircuit.Enemies
 
             if (!canEngage)
             {
+                _agent.updateRotation = true;
                 _agent.isStopped = false;
+                EnemyCrowdCoordinator.ApplySoftSeparationMove(_agent, transform, 2.2f, 2.0f, dt);
                 _repathTimer -= dt;
                 if (_repathTimer <= 0f)
                 {
-                    _agent.SetDestination(target.position);
+                    Vector3 dest = EnemyCrowdCoordinator.ComputeFlankDestination(
+                        transform,
+                        target.position,
+                        EnemyCrowdRole.Artillery,
+                        10.5f,
+                        2.3f,
+                        1.6f,
+                        _agent.areaMask);
+                    _agent.SetDestination(dest);
                     _repathTimer = repathInterval;
                 }
 
                 return;
             }
 
-            StopAgent();
+            _agent.updateRotation = false;
+            if (EnemyCrowdCoordinator.NeedsLateralReposition(
+                transform,
+                target.position,
+                2.3f,
+                out Vector3 strafeDest,
+                2.6f,
+                _agent.areaMask))
+            {
+                _agent.isStopped = false;
+                _repathTimer -= dt;
+                if (_repathTimer <= 0f)
+                {
+                    _agent.SetDestination(strafeDest);
+                    _repathTimer = repathInterval;
+                }
+                EnemyCrowdCoordinator.ApplySoftSeparationMove(_agent, transform, 2.2f, 2.0f, dt);
+            }
+            else
+            {
+                StopAgent();
+            }
             if (toTarget.sqrMagnitude > 0.001f)
             {
                 Quaternion desiredRot = Quaternion.LookRotation(toTarget.normalized, Vector3.up);
@@ -367,6 +401,8 @@ namespace ScrapCircuit.Enemies
             _agent.acceleration = acceleration;
             _agent.angularSpeed = angularSpeed;
             _agent.stoppingDistance = 0.5f;
+            _agent.avoidancePriority = _avoidancePriority;
+            _agent.obstacleAvoidanceType = ObstacleAvoidanceType.MedQualityObstacleAvoidance;
         }
 
         private void StopAgent()

@@ -34,6 +34,7 @@ namespace ScrapCircuit.Enemies
         private BehaviorState _state = BehaviorState.Chasing;
         private float _repathTimer;
         private float _pauseTimer;
+        private int _avoidancePriority = 80;
 
         public BehaviorState CurrentState => _state;
         public float PauseTimeRemaining => _state == BehaviorState.RecoveryPause ? Mathf.Max(0f, _pauseTimer) : 0f;
@@ -71,11 +72,17 @@ namespace ScrapCircuit.Enemies
                 _selfCollider = GetComponent<Collider>();
             }
 
+            _avoidancePriority = EnemyCrowdCoordinator.Register(transform, EnemyCrowdRole.MeleeChaser, 1.35f);
             ApplyAgentSettings();
             CacheTargetReferences();
             _state = BehaviorState.Chasing;
             _repathTimer = 0f;
             _pauseTimer = 0f;
+        }
+
+        private void OnDisable()
+        {
+            EnemyCrowdCoordinator.Unregister(transform);
         }
 
         public void SetTarget(Transform newTarget)
@@ -135,10 +142,21 @@ namespace ScrapCircuit.Enemies
             if (_agent != null && _agent.isOnNavMesh)
             {
                 _agent.isStopped = false;
+                EnemyCrowdCoordinator.ApplySoftSeparationMove(_agent, transform, 1.35f, 2.2f, deltaTime);
                 _repathTimer -= deltaTime;
                 if (_repathTimer <= 0f)
                 {
-                    _agent.SetDestination(target.position);
+                    Vector3 dest = toTarget.sqrMagnitude > 2.4f * 2.4f
+                        ? EnemyCrowdCoordinator.ComputeFlankDestination(
+                            transform,
+                            target.position,
+                            EnemyCrowdRole.MeleeChaser,
+                            1.55f,
+                            1.45f,
+                            1.25f,
+                            _agent.areaMask)
+                        : target.position;
+                    _agent.SetDestination(dest);
                     _repathTimer = repathInterval;
                 }
             }
@@ -189,6 +207,8 @@ namespace ScrapCircuit.Enemies
             _agent.acceleration = acceleration;
             _agent.angularSpeed = angularSpeed;
             _agent.stoppingDistance = Mathf.Max(0.1f, contactRadius * 0.9f);
+            _agent.avoidancePriority = _avoidancePriority;
+            _agent.obstacleAvoidanceType = ObstacleAvoidanceType.MedQualityObstacleAvoidance;
             _agent.autoBraking = false;
         }
 

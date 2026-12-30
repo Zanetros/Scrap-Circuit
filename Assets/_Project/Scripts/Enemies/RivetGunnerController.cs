@@ -44,6 +44,7 @@ namespace ScrapCircuit.Enemies
         private Transform _poolContainer;
         private float _repathTimer;
         private float _fireTimer;
+        private int _avoidancePriority = 58;
         private IDamageable _targetDamageable;
 
         private void Awake()
@@ -71,9 +72,15 @@ namespace ScrapCircuit.Enemies
                 _agent = GetComponent<NavMeshAgent>();
             }
 
+            _avoidancePriority = EnemyCrowdCoordinator.Register(transform, EnemyCrowdRole.MidRange, 2.2f);
             ApplyAgentSettings();
             _repathTimer = 0f;
             _fireTimer = fireCooldown * 0.6f;
+        }
+
+        private void OnDisable()
+        {
+            EnemyCrowdCoordinator.Unregister(transform);
         }
 
         private void OnDestroy()
@@ -125,18 +132,43 @@ namespace ScrapCircuit.Enemies
             float distance = toTarget.magnitude;
             bool hasLos = HasLineOfSightToTarget();
 
+            bool canAim = hasLos && distance <= maxFireRange;
+            _agent.updateRotation = !canAim;
+
             if (!hasLos || distance > preferredRange)
             {
-                _agent.stoppingDistance = hasLos ? preferredRange : 0.25f;
+                _agent.stoppingDistance = hasLos ? preferredRange * 0.85f : 0.25f;
                 _agent.isStopped = false;
-                UpdateDestination(dt);
+                UpdateDestination(dt, hasLos);
+            }
+            else if (EnemyCrowdCoordinator.NeedsLateralReposition(
+                transform,
+                target.position,
+                2.3f,
+                out Vector3 strafeDest,
+                2.8f,
+                _agent.areaMask))
+            {
+                _agent.stoppingDistance = 0.25f;
+                _agent.isStopped = false;
+                _repathTimer -= dt;
+                if (_repathTimer <= 0f)
+                {
+                    _agent.SetDestination(strafeDest);
+                    _repathTimer = repathInterval;
+                }
             }
             else
             {
                 _agent.isStopped = true;
             }
 
-            if (hasLos && distance <= maxFireRange)
+            if (!_agent.isStopped)
+            {
+                EnemyCrowdCoordinator.ApplySoftSeparationMove(_agent, transform, 2.1f, 2.1f, dt);
+            }
+
+            if (canAim)
             {
                 FaceDirection(toTarget, dt);
 
@@ -187,7 +219,7 @@ namespace ScrapCircuit.Enemies
             }
         }
 
-        private void UpdateDestination(float dt)
+        private void UpdateDestination(float dt, bool hasLos)
         {
             _repathTimer -= dt;
             if (_repathTimer > 0f && _agent.hasPath && !_agent.isPathStale)
@@ -197,8 +229,18 @@ namespace ScrapCircuit.Enemies
 
             _repathTimer = repathInterval;
 
-            Vector3 desiredPoint = target.position;
-            if (NavMesh.SamplePosition(desiredPoint, out NavMeshHit hit, 2.5f, _agent.areaMask))
+            Vector3 desiredPoint = hasLos
+                ? EnemyCrowdCoordinator.ComputeFlankDestination(
+                    transform,
+                    target.position,
+                    EnemyCrowdRole.MidRange,
+                    preferredRange * 0.9f,
+                    2.2f,
+                    1.6f,
+                    _agent.areaMask)
+                : target.position;
+
+            if (!hasLos && NavMesh.SamplePosition(desiredPoint, out NavMeshHit hit, 2.5f, _agent.areaMask))
             {
                 desiredPoint = hit.position;
             }
@@ -286,7 +328,8 @@ namespace ScrapCircuit.Enemies
             _agent.stoppingDistance = preferredRange;
             _agent.autoBraking = true;
             _agent.autoRepath = true;
-            _agent.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
+            _agent.avoidancePriority = _avoidancePriority;
+            _agent.obstacleAvoidanceType = ObstacleAvoidanceType.MedQualityObstacleAvoidance;
         }
 
         private void InitializePool()

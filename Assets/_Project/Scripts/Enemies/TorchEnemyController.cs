@@ -64,6 +64,7 @@ namespace ScrapCircuit.Enemies
         private float _repathTimer;
         private float _stateTimer;
         private float _damageTickTimer;
+        private int _avoidancePriority = 40;
 
         public bool IsFiring => _state == State.Firing;
 
@@ -110,6 +111,7 @@ namespace ScrapCircuit.Enemies
                 _agent = GetComponent<NavMeshAgent>();
             }
 
+            _avoidancePriority = EnemyCrowdCoordinator.Register(transform, EnemyCrowdRole.CloseRange, 1.95f);
             ApplyRuntimeSettings();
             _state = State.Chasing;
             _repathTimer = 0f;
@@ -118,6 +120,7 @@ namespace ScrapCircuit.Enemies
 
         private void OnDisable()
         {
+            EnemyCrowdCoordinator.Unregister(transform);
             SetFlameActive(false);
         }
 
@@ -159,6 +162,7 @@ namespace ScrapCircuit.Enemies
             }
 
             float dt = Time.deltaTime;
+            EnemyCrowdCoordinator.ApplySoftSeparationMove(_agent, transform, 1.9f, 2.3f, dt);
             Vector3 toTarget = target.position - transform.position;
             toTarget.y = 0f;
             float distance = toTarget.magnitude;
@@ -363,13 +367,11 @@ namespace ScrapCircuit.Enemies
             }
 
             _repathTimer = RepathInterval;
-
-            Vector3 desiredPoint = target.position;
-            if (NavMesh.SamplePosition(desiredPoint, out NavMeshHit hit, 2.5f, _agent.areaMask))
-            {
-                desiredPoint = hit.position;
-            }
-
+            Vector3 desiredPoint = (_state == State.Firing || _state == State.Windup)
+                && EnemyCrowdCoordinator.NeedsLateralReposition(transform, target.position, 2.1f, out Vector3 strafePoint, 2.4f, _agent.areaMask)
+                ? strafePoint
+                : EnemyCrowdCoordinator.ComputeFlankDestination(
+                    transform, target.position, EnemyCrowdRole.CloseRange, Mathf.Max(1.6f, StoppingDistance), 2.0f, 1.6f, _agent.areaMask);
             _agent.SetDestination(desiredPoint);
         }
 
@@ -408,7 +410,8 @@ namespace ScrapCircuit.Enemies
                 }
                 _agent.autoBraking = true;
                 _agent.autoRepath = true;
-                _agent.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
+                _agent.avoidancePriority = _avoidancePriority;
+                _agent.obstacleAvoidanceType = ObstacleAvoidanceType.MedQualityObstacleAvoidance;
             }
 
             if (torchFlameParticles != null)
