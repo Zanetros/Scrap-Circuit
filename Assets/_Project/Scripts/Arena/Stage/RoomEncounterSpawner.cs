@@ -79,7 +79,7 @@ namespace ScrapCircuit.Arena
             if (_activeEnemies.Count == 0) EncounterCleared?.Invoke();
         }
 
-        public IEnumerator SpawnBoss(StageDefinition stage, BuiltRoomInstance room, CircuitBusType dominantBus)
+        public IEnumerator SpawnBoss(StageDefinition stage, BuiltRoomInstance room)
         {
             if (stage.BossEnemyPrefab == null)
             {
@@ -88,7 +88,7 @@ namespace ScrapCircuit.Arena
             }
 
             Vector3 bossPos = SampleOnNavMesh(room.Shell.GetBossSpawnPosition(0f), 3f);
-            Color bossColor = CircuitBusInfo.GetColor(dominantBus);
+            Color bossColor = new Color(1f, 0.8f, 0.2f, 1f);
             EnemySpawnIndicator indicator = _indicatorPool.Acquire(1.8f, 0.05f, bossColor, new Color(bossColor.r, bossColor.g, bossColor.b, 0.25f));
             indicator.Show(bossPos);
             _activeIndicators.Add(indicator);
@@ -98,7 +98,6 @@ namespace ScrapCircuit.Arena
 
             GameObject bossObj = UnityEngine.Object.Instantiate(stage.BossEnemyPrefab, bossPos, Quaternion.identity, room.Shell.DynamicContentRoot);
             bossObj.GetComponent<IEnemyTargetReceiver>()?.SetTarget(PlayerLocator.Transform);
-            bossObj.GetComponent<FactorySupervisorBossController>()?.ApplyCircuitModifier(dominantBus);
             TrackHealth(bossObj);
             AliveCountChanged?.Invoke(_activeEnemies.Count);
         }

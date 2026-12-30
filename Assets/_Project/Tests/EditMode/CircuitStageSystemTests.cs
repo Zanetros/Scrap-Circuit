@@ -372,5 +372,66 @@ namespace ScrapCircuit.Tests.EditMode
                 isBossRoom: false, roomIndex: 2, busAllowsRepair: true, isOverloaded: false,
                 spawnedRepairStationsInRun: 0, maxRepairStationsPerRun: 1, baseChance: 1f, seed: 42), Is.True);
         }
+
+        [Test]
+        public void CircuitExitDoor_RequiresUnlockedPlayerInsideAndInteractInput()
+        {
+            Assert.That(CircuitExitDoor.CanTriggerDoorInteract(true, false, true, true, 1f), Is.True);
+            Assert.That(CircuitExitDoor.CanTriggerDoorInteract(false, false, true, true, 1f), Is.False);
+            Assert.That(CircuitExitDoor.CanTriggerDoorInteract(true, true, true, true, 1f), Is.False);
+            Assert.That(CircuitExitDoor.CanTriggerDoorInteract(true, false, false, true, 1f), Is.False);
+            Assert.That(CircuitExitDoor.CanTriggerDoorInteract(true, false, true, false, 1f), Is.False);
+            Assert.That(CircuitExitDoor.CanTriggerDoorInteract(true, false, true, true, 0f), Is.False);
+        }
+
+        [Test]
+        public void PlayerControlGate_RefCountsLocksAndResetsCleanly()
+        {
+            PlayerControlGate.Reset();
+            Assert.That(PlayerControlGate.IsLocked, Is.False);
+
+            PlayerControlGate.PushLock();
+            PlayerControlGate.PushLock();
+            Assert.That(PlayerControlGate.IsLocked, Is.True);
+
+            PlayerControlGate.PopLock();
+            Assert.That(PlayerControlGate.IsLocked, Is.True);
+
+            PlayerControlGate.PopLock();
+            Assert.That(PlayerControlGate.IsLocked, Is.False);
+
+            PlayerControlGate.PopLock();
+            Assert.That(PlayerControlGate.IsLocked, Is.False);
+        }
+
+        [Test]
+        public void RoomShell_ConfigureSingleCenterExitCentersDoorAAndHidesDoorB()
+        {
+            var host = new GameObject("RoomShellExitTestHost");
+            try
+            {
+                RoomShell shell = host.AddComponent<RoomShell>();
+
+                var doorAObj = new GameObject("ExitDoor_A");
+                doorAObj.transform.SetParent(host.transform, false);
+                doorAObj.transform.localPosition = new Vector3(-6f, 0f, 8.6f);
+                CircuitExitDoor doorA = doorAObj.AddComponent<CircuitExitDoor>();
+
+                var doorBObj = new GameObject("ExitDoor_B");
+                doorBObj.transform.SetParent(host.transform, false);
+                doorBObj.transform.localPosition = new Vector3(6f, 0f, 8.6f);
+                CircuitExitDoor doorB = doorBObj.AddComponent<CircuitExitDoor>();
+
+                shell.ConfigureDoors(doorA, doorB);
+                shell.ConfigureSingleCenterExit(true);
+
+                Assert.That(doorAObj.transform.localPosition, Is.EqualTo(new Vector3(0f, 0f, 8.6f)));
+                Assert.That(doorBObj.activeSelf, Is.False);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(host);
+            }
+        }
     }
 }

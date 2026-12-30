@@ -213,12 +213,7 @@ namespace ScrapCircuit.EditorTools
                     new Vector3(-9.5f, 0f, -1.5f),
                     new Vector3(9.5f, 0f, -1.5f)
                 },
-                HazardSlotPositions = new[]
-                {
-                    new Vector3(-5.5f, 0f, 0f),
-                    new Vector3(5.5f, 0f, 0f),
-                    new Vector3(0f, 0f, 2.5f)
-                }
+                HazardSlotPositions = System.Array.Empty<Vector3>()
             };
         }
     }

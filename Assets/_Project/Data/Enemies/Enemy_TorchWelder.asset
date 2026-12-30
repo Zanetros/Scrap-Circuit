@@ -12,13 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 88b0ce12b24132b428c2c6235f3f27cd, type: 3}
   m_Name: Enemy_TorchWelder
   m_EditorClassIdentifier: ScrapCircuit.Enemies::ScrapCircuit.Enemies.TorchEnemyConfig
-  moveSpeed: 5.6
+  moveSpeed: 6.4
   acceleration: 18
   angularSpeed: 360
   repathInterval: 0.15
   stoppingDistance: 2.2
-  attackRange: 5.75
-  attackExitRange: 7.01
+  attackRange: 6
+  attackExitRange: 6.8
   aimAngleTolerance: 48
   aimTurnSpeed: 14
   windupDuration: 0.12

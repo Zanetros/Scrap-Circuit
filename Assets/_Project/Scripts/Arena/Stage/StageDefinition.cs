@@ -37,7 +37,7 @@ namespace ScrapCircuit.Arena
         [SerializeField, Min(0.5f)] private float spawnTelegraphDuration = 1.35f;
 
         [Header("Room Clear Rewards")]
-        [SerializeField, Range(0f, 1f)] private float moduleRewardChance = 0.5f;
+        [SerializeField, Range(0f, 1f)] private float moduleRewardChance = 0.7f;
         [SerializeField, Min(1)] private int minScrapReward = 10;
         [SerializeField, Min(1)] private int maxScrapReward = 25;
 

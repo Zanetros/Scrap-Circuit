@@ -129,7 +129,7 @@ namespace ScrapCircuit.Character
 
         private void Update()
         {
-            if (Time.timeScale <= 0f || HubSceneRules.IsMainHubScene(gameObject.scene.name))
+            if (Time.timeScale <= 0f || PlayerControlGate.IsFireSuppressed || HubSceneRules.IsMainHubScene(gameObject.scene.name))
             {
                 return;
             }

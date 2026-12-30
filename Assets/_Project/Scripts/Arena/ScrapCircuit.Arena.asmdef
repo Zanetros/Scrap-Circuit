@@ -4,7 +4,8 @@
     "references": [
         "ScrapCircuit.Core",
         "ScrapCircuit.Enemies",
-        "Unity.AI.Navigation"
+        "Unity.AI.Navigation",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

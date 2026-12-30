@@ -14,7 +14,6 @@ namespace ScrapCircuit.Arena
         public bool IsKeyCollected;
         public CircuitBusType ActiveBus;
         public bool IsOverloaded;
-        public CircuitBusType BossDominantBus;
         public CircuitBusType OptionA;
         public CircuitBusType OptionB;
         public bool OptionAOverloads;

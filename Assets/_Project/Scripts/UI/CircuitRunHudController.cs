@@ -192,8 +192,8 @@ namespace ScrapCircuit.UI
             if (snapshot.IsBossRoom)
             {
                 _roomTitleLabel.text = $"{snapshot.StageDisplayName.ToUpperInvariant()} · SALA DO BOSS";
-                _busBadgeLabel.text = $"BOSS: {CircuitBusInfo.GetBossInfluenceSummary(snapshot.BossDominantBus)}";
-                _busBadgeLabel.style.color = CircuitBusInfo.GetColor(snapshot.BossDominantBus);
+                _busBadgeLabel.text = "SUPERVISOR DA FÁBRICA";
+                _busBadgeLabel.style.color = new Color(1f, 0.8f, 0.2f, 1f);
             }
             else
             {
@@ -267,14 +267,14 @@ namespace ScrapCircuit.UI
             _promptContainer.style.display = DisplayStyle.Flex;
             if (snapshot.CurrentRoomIndex >= snapshot.NormalRoomCount - 1)
             {
-                _promptTitleLabel.text = "CIRCUITO COMPLETO · PORTÃO DO BOSS ENERGIZADO!";
-                _promptSubLabel.text = $"Entre na porta dourada ({CircuitBusInfo.GetBossInfluenceSummary(snapshot.BossDominantBus)})";
+                _promptTitleLabel.text = "PORTÃO DO BOSS LIBERADO!";
+                _promptSubLabel.text = "Aproxime-se da porta dourada e pressione Clique Esq. ou X para entrar.";
                 return;
             }
 
             string optA = FormatOption("ESQ", snapshot.OptionA, snapshot.OptionAOverloads);
             string optB = FormatOption("DIR", snapshot.OptionB, snapshot.OptionBOverloads);
-            _promptTitleLabel.text = "SALA LIMPA · ESCOLHA O BARRAMENTO DE ENERGIA";
+            _promptTitleLabel.text = "SALA LIMPA · CLIQUE ESQ. OU X NA PORTA PARA ENTRAR";
             _promptSubLabel.text = $"{optA}   |   {optB}";
         }
 

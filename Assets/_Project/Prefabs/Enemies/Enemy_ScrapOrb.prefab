@@ -50,7 +50,7 @@ NavMeshAgent:
   m_Enabled: 1
   m_AgentTypeID: 0
   m_Radius: 0.38
-  m_Speed: 7.6
+  m_Speed: 7.8
   m_Acceleration: 26
   avoidancePriority: 40
   m_AngularSpeed: 540
@@ -121,7 +121,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a4e7c218b5d4f0ea312c86f4d7b2190, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ScrapCircuit.Enemies::ScrapCircuit.Enemies.ContactChaserEnemyController
-  moveSpeed: 7.6
+  moveSpeed: 7.8
   acceleration: 26
   angularSpeed: 540
   repathInterval: 0.1

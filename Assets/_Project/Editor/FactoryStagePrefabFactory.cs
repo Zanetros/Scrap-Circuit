@@ -367,10 +367,17 @@ namespace ScrapCircuit.EditorTools
 
             GameObject barrier = CreatePrimitiveChild(doorRoot.transform, "LockedBarrier", PrimitiveType.Cube, new Vector3(0f, 1.3f, 0.6f), new Vector3(2.7f, 2.5f, 0.25f), frameMat, true);
             Renderer pad = CreatePrimitiveChild(doorRoot.transform, "DoorPad", PrimitiveType.Cube, new Vector3(0f, 0.04f, -0.15f), new Vector3(2.6f, 0.08f, 1.8f), accentMat, false).GetComponent<Renderer>();
-            TextMesh label = CreateWorldLabel(doorRoot.transform, "DoorLabel", new Vector3(0f, 3.45f, 0.5f), "TRANCADA", Color.white, 44);
+
+            var emblemObj = new GameObject("DoorEmblem");
+            emblemObj.transform.SetParent(doorRoot.transform, false);
+            emblemObj.transform.localPosition = new Vector3(0f, 1.45f, 0.42f);
+            emblemObj.transform.localRotation = Quaternion.identity;
+            emblemObj.transform.localScale = Vector3.one * 1.35f;
+            SpriteRenderer emblem = emblemObj.AddComponent<SpriteRenderer>();
+            emblem.sortingOrder = 5;
 
             CircuitExitDoor door = doorRoot.AddComponent<CircuitExitDoor>();
-            door.ConfigureReferences(trigger, barrier, new[] { pad }, label);
+            door.ConfigureReferences(trigger, barrier, new[] { pad }, null, emblem);
             return door;
         }
 

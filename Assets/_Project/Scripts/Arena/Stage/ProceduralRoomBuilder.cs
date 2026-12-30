@@ -28,8 +28,7 @@ namespace ScrapCircuit.Arena
             CircuitBusType activeBus,
             bool isOverloaded,
             bool isBossRoom,
-            CircuitBusType bossDominantBus,
-            IReadOnlyList<CircuitBusType> routedHistory,
+            bool isFinalNormalRoom,
             bool spawnRepairStation)
         {
             ClearCurrentRoom();
@@ -44,17 +43,17 @@ namespace ScrapCircuit.Arena
             RoomShell shell = Instantiate(roomPrefab, Vector3.zero, Quaternion.identity, parent);
             shell.name = isBossRoom ? $"ActiveRoom_Boss_{roomPrefab.name}" : $"ActiveRoom_{roomPrefab.name}_{roomSeed}";
 
-            CircuitBusType effectiveBus = isBossRoom ? bossDominantBus : activeBus;
+            CircuitBusType effectiveBus = isBossRoom ? CircuitBusType.None : activeBus;
             CircuitBusProfile busProfile = CircuitBusInfo.GetProfile(effectiveBus);
 
             shell.ApplyActiveBusVisual(effectiveBus, !isBossRoom && isOverloaded);
             shell.SetRoutingPanelActive(false);
-            shell.ApplyBossSocketHistory(routedHistory);
+            shell.ConfigureSingleCenterExit(!isBossRoom && isFinalNormalRoom);
 
             var instance = new BuiltRoomInstance(shell);
 
-            int desiredHazards = busProfile.SpawnsHydraulicHazards && stage.HydraulicPressPrefab != null
-                ? (isBossRoom ? 3 : (isOverloaded ? 4 : 2))
+            int desiredHazards = !isBossRoom && busProfile.SpawnsHydraulicHazards && stage.HydraulicPressPrefab != null
+                ? (isOverloaded ? 4 : 2)
                 : 0;
 
             SpawnHazards(stage, instance, desiredHazards, roomSeed, isOverloaded && !isBossRoom);

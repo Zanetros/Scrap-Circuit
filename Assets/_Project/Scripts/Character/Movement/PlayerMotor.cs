@@ -141,6 +141,13 @@ namespace ScrapCircuit.Character
 
         private void Update()
         {
+            if (PlayerControlGate.IsLocked)
+            {
+                _planarVelocity = Vector3.zero;
+                _isDashing = false;
+                return;
+            }
+
             float dt = Time.deltaTime;
             if (_dashCooldownTimer > 0f)
             {

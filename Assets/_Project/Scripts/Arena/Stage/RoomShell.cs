@@ -143,6 +143,30 @@ namespace ScrapCircuit.Arena
             }
         }
 
+        public void ConfigureSingleCenterExit(bool singleCenterExit)
+        {
+            if (!singleCenterExit || exitDoorA == null)
+            {
+                return;
+            }
+
+            if (exitDoorB != null)
+            {
+                Vector3 posA = exitDoorA.transform.localPosition;
+                Vector3 posB = exitDoorB.transform.localPosition;
+                exitDoorA.transform.localPosition = new Vector3(
+                    (posA.x + posB.x) * 0.5f,
+                    posA.y,
+                    (posA.z + posB.z) * 0.5f);
+                exitDoorB.gameObject.SetActive(false);
+            }
+            else
+            {
+                Vector3 posA = exitDoorA.transform.localPosition;
+                exitDoorA.transform.localPosition = new Vector3(0f, posA.y, posA.z);
+            }
+        }
+
         public void ConfigureAnchors(
             Transform entry,
             Transform reward,
@@ -159,6 +183,12 @@ namespace ScrapCircuit.Arena
             repairStationPoint = repairStation;
             enemySpawnPoints = enemySpawns ?? Array.Empty<Transform>();
             hazardSlots = hazards ?? Array.Empty<Transform>();
+        }
+
+        public void ConfigureDoors(CircuitExitDoor doorA, CircuitExitDoor doorB)
+        {
+            exitDoorA = doorA;
+            exitDoorB = doorB;
         }
 
         public void ConfigureReferences(

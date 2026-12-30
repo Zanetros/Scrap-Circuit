@@ -150,8 +150,8 @@ namespace ScrapCircuit.Circuit
                 return;
             }
 
-            bool isLeftTriggerHeld = !HubSceneRules.IsMainHubScene(gameObject.scene.name) && IsFireLeftPressed();
-            bool isRightTriggerHeld = !HubSceneRules.IsMainHubScene(gameObject.scene.name) && IsFireRightPressed();
+            bool isLeftTriggerHeld = !PlayerControlGate.IsFireSuppressed && !HubSceneRules.IsMainHubScene(gameObject.scene.name) && IsFireLeftPressed();
+            bool isRightTriggerHeld = !PlayerControlGate.IsFireSuppressed && !HubSceneRules.IsMainHubScene(gameObject.scene.name) && IsFireRightPressed();
             Vector3 aimDir = (_aimProvider != null && _aimProvider.HasValidAim)
                 ? _aimProvider.AimDirection
                 : (aimReference != null ? aimReference.forward : transform.forward);

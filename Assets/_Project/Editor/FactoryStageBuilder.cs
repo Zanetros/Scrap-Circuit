@@ -127,7 +127,7 @@ namespace ScrapCircuit.EditorTools
             so.FindProperty("requiredUnlockKeyId").stringValue = string.Empty;
             so.FindProperty("bossRewardKeyId").stringValue = "key_factory_boss";
             so.FindProperty("normalRoomCount").intValue = 5;
-            so.FindProperty("moduleRewardChance").floatValue = 0.5f;
+            so.FindProperty("moduleRewardChance").floatValue = 0.7f;
             so.FindProperty("minScrapReward").intValue = 10;
             so.FindProperty("maxScrapReward").intValue = 25;
             so.FindProperty("maxRepairStationsPerRun").intValue = 1;

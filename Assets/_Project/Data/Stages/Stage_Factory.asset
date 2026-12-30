@@ -24,7 +24,7 @@ MonoBehaviour:
   enemyBudgetPerRoom: 1.5
   maxEnemiesPerRoom: 10
   spawnTelegraphDuration: 1.35
-  moduleRewardChance: 0.5
+  moduleRewardChance: 0.7
   minScrapReward: 10
   maxScrapReward: 25
   maxRepairStationsPerRun: 1

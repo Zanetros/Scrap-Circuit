@@ -71,6 +71,7 @@ namespace ScrapCircuit.Arena
 
         public void StartRun(int seed)
         {
+            PlayerControlGate.Reset();
             _runState = new CircuitRunState(stageDefinition.NormalRoomCount, seed);
             int poolCount = stageDefinition.RoomPrefabs != null ? stageDefinition.RoomPrefabs.Length : 0;
             _roomPoolSelector = new RoomPoolSelector(poolCount, seed);
@@ -97,7 +98,6 @@ namespace ScrapCircuit.Arena
             _optionB = CircuitBusType.None;
 
             int roomSeed = _runState.GetRoomSeed(_runState.CurrentRoomIndex);
-            CircuitBusType dominantBus = _runState.GetDominantBus();
             RoomShell selectedRoomPrefab = SelectRoomPrefab(_runState.IsBossRoom);
             CircuitBusProfile activeProfile = CircuitBusInfo.GetProfile(_runState.CurrentBus);
 
@@ -118,8 +118,7 @@ namespace ScrapCircuit.Arena
                 _runState.CurrentBus,
                 _runState.IsOverloaded,
                 _runState.IsBossRoom,
-                dominantBus,
-                _runState.RoutedHistory,
+                _runState.IsFinalNormalRoom,
                 spawnRepairStation);
 
             if (_currentRoom == null) return;
@@ -134,7 +133,7 @@ namespace ScrapCircuit.Arena
             NotifyStateChanged();
 
             _spawnRoutine = StartCoroutine(_runState.IsBossRoom
-                ? _spawner.SpawnBoss(stageDefinition, _currentRoom, dominantBus)
+                ? _spawner.SpawnBoss(stageDefinition, _currentRoom)
                 : _spawner.SpawnNormalRoom(stageDefinition, _currentRoom, _runState, roomSeed));
         }
 
@@ -249,8 +248,7 @@ namespace ScrapCircuit.Arena
         {
             if (_runState.IsFinalNormalRoom)
             {
-                _currentRoom.Shell.ExitDoorA?.UnlockForBoss(_runState.GetDominantBus());
-                _currentRoom.Shell.ExitDoorB?.SetLocked("ENERGIA -> BOSS");
+                _currentRoom.Shell.ExitDoorA?.UnlockForBoss();
                 return;
             }
 
@@ -364,7 +362,6 @@ namespace ScrapCircuit.Arena
                 IsKeyCollected = _isKeyCollected,
                 ActiveBus = _runState.CurrentBus,
                 IsOverloaded = _runState.IsOverloaded,
-                BossDominantBus = _runState.GetDominantBus(),
                 OptionA = _optionA,
                 OptionB = _optionB,
                 OptionAOverloads = _optionA == _runState.CurrentBus && _runState.CurrentBus != CircuitBusType.None,
