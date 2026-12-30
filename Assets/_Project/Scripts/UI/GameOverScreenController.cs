@@ -1,4 +1,5 @@
 using System.Collections;
+using ScrapCircuit.Arena;
 using ScrapCircuit.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -10,9 +11,14 @@ namespace ScrapCircuit.UI
     [RequireComponent(typeof(UIDocument))]
     public sealed class GameOverScreenController : MonoBehaviour
     {
+        private const string DefaultHubSceneName = "MainHub";
+        private const string DefaultReturnToHubLabel = "Voltar ao Hub";
+
         [Header("References")]
         [SerializeField] private HealthComponent playerHealth;
         [SerializeField] private string mainMenuSceneName = "MainMenu";
+        [SerializeField] private string restartTargetSceneName = string.Empty;
+        [SerializeField] private string restartButtonLabelOverride = string.Empty;
 
         [Header("Timing")]
         [SerializeField, Min(0f)] private float showDelay = 2f;
@@ -42,6 +48,8 @@ namespace ScrapCircuit.UI
                     playerHealth = playerObj.GetComponent<HealthComponent>();
                 }
             }
+
+            ResolveStageHubFallback();
         }
 
         private void OnEnable()
@@ -91,6 +99,20 @@ namespace ScrapCircuit.UI
             }
 
             return elapsedSinceDeath >= Mathf.Max(0f, delay);
+        }
+
+        public static string ResolveRestartTargetScene(string configuredTargetScene, string stageHubScene, string activeSceneName)
+        {
+            if (!string.IsNullOrWhiteSpace(configuredTargetScene)) return configuredTargetScene;
+            if (!string.IsNullOrWhiteSpace(stageHubScene)) return stageHubScene;
+            return activeSceneName;
+        }
+
+        public static string ResolveRestartButtonLabel(string configuredLabelOverride, string stageHubScene, string defaultLabel)
+        {
+            if (!string.IsNullOrWhiteSpace(configuredLabelOverride)) return configuredLabelOverride;
+            if (!string.IsNullOrWhiteSpace(stageHubScene)) return DefaultReturnToHubLabel;
+            return defaultLabel;
         }
 
         private void OnPlayerDied()
@@ -152,6 +174,14 @@ namespace ScrapCircuit.UI
             Time.timeScale = 1f;
             AudioListener.pause = false;
 
+            string stageHubScene = ResolveActiveStageHubSceneName();
+            string targetScene = ResolveRestartTargetScene(restartTargetSceneName, stageHubScene, string.Empty);
+            if (!string.IsNullOrWhiteSpace(targetScene))
+            {
+                SceneManager.LoadScene(targetScene);
+                return;
+            }
+
             Scene active = SceneManager.GetActiveScene();
             if (active.buildIndex >= 0)
             {
@@ -161,6 +191,25 @@ namespace ScrapCircuit.UI
             {
                 SceneManager.LoadScene(active.name);
             }
+        }
+
+        private void ResolveStageHubFallback()
+        {
+            string stageHubScene = ResolveActiveStageHubSceneName();
+            if (string.IsNullOrWhiteSpace(stageHubScene)) return;
+
+            if (string.IsNullOrWhiteSpace(restartTargetSceneName)) restartTargetSceneName = stageHubScene;
+            if (string.IsNullOrWhiteSpace(restartButtonLabelOverride)) restartButtonLabelOverride = DefaultReturnToHubLabel;
+        }
+
+        private static string ResolveActiveStageHubSceneName()
+        {
+            CircuitRunController runController = FindFirstObjectByType<CircuitRunController>();
+            if (runController == null) return string.Empty;
+
+            return runController.StageDefinition != null && !string.IsNullOrWhiteSpace(runController.StageDefinition.HubSceneName)
+                ? runController.StageDefinition.HubSceneName
+                : DefaultHubSceneName;
         }
 
         private void OnMainMenuClicked()
@@ -208,7 +257,19 @@ namespace ScrapCircuit.UI
                 _quitButton = root.Q<Button>("btn-gameover-quit");
             }
 
-            if (_restartButton != null) _restartButton.clicked += OnRestartClicked;
+            if (_restartButton != null)
+            {
+                string resolvedLabel = ResolveRestartButtonLabel(
+                    restartButtonLabelOverride,
+                    ResolveActiveStageHubSceneName(),
+                    _restartButton.text);
+                if (!string.IsNullOrWhiteSpace(resolvedLabel))
+                {
+                    _restartButton.text = resolvedLabel;
+                }
+
+                _restartButton.clicked += OnRestartClicked;
+            }
             if (_mainMenuButton != null) _mainMenuButton.clicked += OnMainMenuClicked;
             if (_quitButton != null) _quitButton.clicked += OnQuitClicked;
         }

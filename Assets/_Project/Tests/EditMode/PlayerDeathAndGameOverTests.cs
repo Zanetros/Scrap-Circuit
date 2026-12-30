@@ -39,5 +39,21 @@ namespace ScrapCircuit.Tests.EditMode
             Assert.IsTrue(GameOverScreenController.ShouldShowOverlay(true, 2f, 2f));
             Assert.IsTrue(GameOverScreenController.ShouldShowOverlay(true, 3.5f, 2f));
         }
+
+        [Test]
+        public void ResolveRestartTargetScene_PrefersStageHubOverActiveStageScene()
+        {
+            Assert.AreEqual("MainHub", GameOverScreenController.ResolveRestartTargetScene(string.Empty, "MainHub", "Stage_Factory"));
+            Assert.AreEqual("CustomScene", GameOverScreenController.ResolveRestartTargetScene("CustomScene", "MainHub", "Stage_Factory"));
+            Assert.AreEqual("Gym_Greybox", GameOverScreenController.ResolveRestartTargetScene(string.Empty, string.Empty, "Gym_Greybox"));
+        }
+
+        [Test]
+        public void ResolveRestartButtonLabel_UsesReturnToHubInsideStages()
+        {
+            Assert.AreEqual("Voltar ao Hub", GameOverScreenController.ResolveRestartButtonLabel(string.Empty, "MainHub", "Recomeçar Fase"));
+            Assert.AreEqual("Sair da Arena", GameOverScreenController.ResolveRestartButtonLabel("Sair da Arena", "MainHub", "Recomeçar Fase"));
+            Assert.AreEqual("Recomeçar Fase", GameOverScreenController.ResolveRestartButtonLabel(string.Empty, string.Empty, "Recomeçar Fase"));
+        }
     }
 }
