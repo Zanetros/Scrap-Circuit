@@ -17,6 +17,7 @@ namespace ScrapCircuit.EditorTools
     {
         private const string MainHubScenePath = "Assets/_Project/Scenes/MainHub.unity";
         private const string FactoryScenePath = "Assets/_Project/Scenes/Stage_Factory.unity";
+        private const string GymScenePath = "Assets/_Project/Scenes/Gym_Greybox.unity";
         private const string StageAssetPath = "Assets/_Project/Data/Stages/Stage_Factory.asset";
         private const string MaterialsRoot = "Assets/_Project/Art/Materials/Circuit";
         private const string ArenaPrefabsRoot = "Assets/_Project/Prefabs/Arena";
@@ -86,6 +87,7 @@ namespace ScrapCircuit.EditorTools
 
             BuildFactoryStageScene(stageDef);
             AddGatesToMainHub(wallMat, accentMat);
+            RemoveRootFromScene(GymScenePath, "UI_VictoryScreen");
             EnsureSceneInBuildSettings(MainHubScenePath);
             EnsureSceneInBuildSettings(FactoryScenePath);
 
@@ -161,7 +163,7 @@ namespace ScrapCircuit.EditorTools
             {
                 GameObject root = roots[i];
                 string n = root.name;
-                if (n == "Environment" || n.StartsWith("Floor_") || n.StartsWith("Wall_") || n.StartsWith("Landmark_") || n.StartsWith("Gate_Stage") || n == "CircuitRunManager" || n == "UI_CircuitRunHUD")
+                if (n == "Environment" || n.StartsWith("Floor_") || n.StartsWith("Wall_") || n.StartsWith("Landmark_") || n.StartsWith("Gate_Stage") || n == "CircuitRunManager" || n == "UI_CircuitRunHUD" || n == "UI_VictoryScreen")
                 {
                     Object.DestroyImmediate(root);
                 }
@@ -211,6 +213,7 @@ namespace ScrapCircuit.EditorTools
             Scene hubScene = EditorSceneManager.OpenScene(MainHubScenePath, OpenSceneMode.Single);
             RemoveRootIfExists(hubScene, "Gate_Stage1_Factory");
             RemoveRootIfExists(hubScene, "Gate_Stage2_Foundry");
+            RemoveRootIfExists(hubScene, "UI_VictoryScreen");
 
             float northZ = 10.5f;
             GameObject northWall = GameObject.Find("Wall_North");
@@ -245,6 +248,19 @@ namespace ScrapCircuit.EditorTools
 
             EditorSceneManager.MarkSceneDirty(hubScene);
             EditorSceneManager.SaveScene(hubScene, MainHubScenePath);
+        }
+
+        private static void RemoveRootFromScene(string scenePath, string rootName)
+        {
+            if (!File.Exists(scenePath))
+            {
+                return;
+            }
+
+            Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+            RemoveRootIfExists(scene, rootName);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene, scenePath);
         }
 
         private static void RemoveRootIfExists(Scene scene, string rootName)

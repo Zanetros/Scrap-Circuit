@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 namespace ScrapCircuit.Core
@@ -8,7 +7,6 @@ namespace ScrapCircuit.Core
     public sealed class PooledDespawnOnDeath : MonoBehaviour
     {
         private HealthComponent _health;
-        private Action<GameObject> _releaseToPool;
 
         private void Awake()
         {
@@ -31,31 +29,9 @@ namespace ScrapCircuit.Core
             }
         }
 
-        public void BindPoolRelease(Action<GameObject> releaseCallback)
-        {
-            _releaseToPool = releaseCallback;
-        }
-
-        public void PrepareForReuse()
-        {
-            if (_health == null)
-            {
-                _health = GetComponent<HealthComponent>();
-            }
-
-            _health.ResetHealth();
-        }
-
         private void OnDied()
         {
-            if (_releaseToPool != null)
-            {
-                _releaseToPool.Invoke(gameObject);
-            }
-            else
-            {
-                gameObject.SetActive(false);
-            }
+            gameObject.SetActive(false);
         }
     }
 }
