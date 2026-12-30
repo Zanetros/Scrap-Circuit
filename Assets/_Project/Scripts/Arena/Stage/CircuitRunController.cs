@@ -1,0 +1,289 @@
+using System;
+using ScrapCircuit.Core;
+using UnityEngine;
+
+namespace ScrapCircuit.Arena
+{
+    [DisallowMultipleComponent]
+    public sealed class CircuitRunController : MonoBehaviour
+    {
+        [Header("Configuration")]
+        [SerializeField] private StageDefinition stageDefinition;
+        [SerializeField] private ProceduralRoomBuilder roomBuilder;
+        [SerializeField] private bool useRandomSeed = true;
+        [SerializeField] private int fixedSeed = 104729;
+
+        private RoomEncounterSpawner _spawner;
+        private CircuitRunState _runState;
+        private BuiltRoomInstance _currentRoom;
+        private Coroutine _spawnRoutine;
+        private ExtractionPad _activeExtraction;
+        private CircuitBusType _optionA;
+        private CircuitBusType _optionB;
+        private bool _isRoomCleared;
+        private bool _isBossDefeated;
+        private bool _isKeyCollected;
+
+        public event Action<CircuitRunSnapshot> StateChanged;
+
+        public StageDefinition StageDefinition => stageDefinition;
+        public CircuitRunState RunState => _runState;
+
+        public void Configure(StageDefinition definition, ProceduralRoomBuilder builder)
+        {
+            stageDefinition = definition;
+            roomBuilder = builder;
+        }
+
+        private void Awake()
+        {
+            roomBuilder = roomBuilder ?? GetComponent<ProceduralRoomBuilder>() ?? gameObject.AddComponent<ProceduralRoomBuilder>();
+
+            Transform poolParent = new GameObject("SpawnIndicatorPool").transform;
+            poolParent.SetParent(transform, false);
+            _spawner = new RoomEncounterSpawner(poolParent);
+            _spawner.AliveCountChanged += _ => NotifyStateChanged();
+            _spawner.EncounterCleared += OnEncounterCleared;
+        }
+
+        private void Start()
+        {
+            if (stageDefinition == null)
+            {
+                Debug.LogError("[CircuitRunController] StageDefinition is not assigned.");
+                return;
+            }
+
+            int seed = useRandomSeed ? Environment.TickCount ^ UnityEngine.Random.Range(1, int.MaxValue) : fixedSeed;
+            StartRun(seed);
+        }
+
+        private void OnDestroy()
+        {
+            UnsubscribeCurrentRoomDoors();
+            _spawner?.Reset();
+        }
+
+        public void StartRun(int seed)
+        {
+            _runState = new CircuitRunState(stageDefinition.NormalRoomCount, seed);
+            _isBossDefeated = false;
+            _isKeyCollected = false;
+            LoadCurrentRoom();
+        }
+
+        private void LoadCurrentRoom()
+        {
+            if (_spawnRoutine != null)
+            {
+                StopCoroutine(_spawnRoutine);
+                _spawnRoutine = null;
+            }
+
+            UnsubscribeCurrentRoomDoors();
+            _spawner.Reset();
+            _activeExtraction = null;
+            _isRoomCleared = false;
+            _optionA = CircuitBusType.None;
+            _optionB = CircuitBusType.None;
+
+            int roomSeed = _runState.GetRoomSeed(_runState.CurrentRoomIndex);
+            CircuitBusType dominantBus = _runState.GetDominantBus();
+
+            _currentRoom = roomBuilder.BuildRoom(
+                stageDefinition,
+                roomSeed,
+                _runState.CurrentBus,
+                _runState.IsOverloaded,
+                _runState.IsBossRoom,
+                dominantBus,
+                _runState.RoutedHistory);
+
+            if (_currentRoom == null) return;
+
+            BindRoomDoors(_currentRoom.Shell);
+            WarpPlayerToEntry(_currentRoom.Shell);
+            NotifyStateChanged();
+
+            _spawnRoutine = StartCoroutine(_runState.IsBossRoom
+                ? _spawner.SpawnBoss(stageDefinition, _currentRoom, dominantBus)
+                : _spawner.SpawnNormalRoom(stageDefinition, _currentRoom, _runState, roomSeed));
+        }
+
+        private void OnEncounterCleared()
+        {
+            if (_isRoomCleared) return;
+            _isRoomCleared = true;
+            DisableRoomHazards();
+
+            if (_runState.IsBossRoom)
+            {
+                HandleBossDefeated();
+                return;
+            }
+
+            HandleNormalRoomCleared();
+        }
+
+        private void HandleNormalRoomCleared()
+        {
+            CircuitBusProfile activeProfile = CircuitBusInfo.GetProfile(_runState.CurrentBus);
+            if (_runState.IsOverloaded && activeProfile.DropsBonusModuleOnOverload)
+            {
+                SpawnBonusModuleDrop(_currentRoom.Shell.CellToWorld(_currentRoom.Shell.PanelCell, 0.75f));
+            }
+
+            _currentRoom.Shell.SetRoutingPanelActive(true);
+            UnlockNextRoomDoors();
+            NotifyStateChanged();
+        }
+
+        private void UnlockNextRoomDoors()
+        {
+            if (_runState.IsFinalNormalRoom)
+            {
+                _currentRoom.Shell.ExitDoorA?.UnlockForBoss(_runState.GetDominantBus());
+                _currentRoom.Shell.ExitDoorB?.SetLocked("ENERGIA -> BOSS");
+                return;
+            }
+
+            _runState.GetRouteOptions(_runState.CurrentRoomIndex, out _optionA, out _optionB);
+            bool aOverloads = _optionA == _runState.CurrentBus && _runState.CurrentBus != CircuitBusType.None;
+            bool bOverloads = _optionB == _runState.CurrentBus && _runState.CurrentBus != CircuitBusType.None;
+            _currentRoom.Shell.ExitDoorA?.UnlockForBus(_optionA, aOverloads);
+            _currentRoom.Shell.ExitDoorB?.UnlockForBus(_optionB, bOverloads);
+        }
+
+        private void HandleBossDefeated()
+        {
+            _isBossDefeated = true;
+
+            CircuitBusProfile dominantProfile = CircuitBusInfo.GetProfile(_runState.GetDominantBus());
+            if (dominantProfile.DropsBonusModuleOnBoss)
+            {
+                SpawnBonusModuleDrop(_currentRoom.Shell.CellToWorld(_currentRoom.Shell.PanelCell, 0.75f) + new Vector3(2.2f, 0f, 0f));
+            }
+
+            SpawnBossKeyAndExtraction();
+            NotifyStateChanged();
+        }
+
+        private void SpawnBossKeyAndExtraction()
+        {
+            Vector3 keyPos = _currentRoom.Shell.CellToWorld(_currentRoom.Shell.PanelCell, 0.8f);
+            if (stageDefinition.BossKeyPickupPrefab != null)
+            {
+                BossKeyPickup key = Instantiate(stageDefinition.BossKeyPickupPrefab, keyPos, Quaternion.identity, _currentRoom.Shell.DynamicContentRoot);
+                key.Configure(stageDefinition.BossRewardKeyId, stageDefinition.StageId);
+                key.Collected += OnBossKeyCollected;
+            }
+            else
+            {
+                StageProgressStore.Shared.GrantKey(stageDefinition.BossRewardKeyId);
+                StageProgressStore.Shared.MarkStageCompleted(stageDefinition.StageId);
+                StageProgressStore.SaveShared();
+                _isKeyCollected = true;
+            }
+
+            if (stageDefinition.ExtractionPadPrefab != null)
+            {
+                Vector3 padPos = _currentRoom.Shell.CellToWorld(_currentRoom.Shell.EntryCell, 0f);
+                _activeExtraction = Instantiate(stageDefinition.ExtractionPadPrefab, padPos, Quaternion.identity, _currentRoom.Shell.DynamicContentRoot);
+                _activeExtraction.Configure(stageDefinition.HubSceneName, _isKeyCollected);
+            }
+        }
+
+        private void OnBossKeyCollected(string keyId)
+        {
+            _isKeyCollected = true;
+            _activeExtraction?.SetReady(true);
+            NotifyStateChanged();
+        }
+
+        private void OnExitDoorEntered(CircuitExitDoor door, CircuitBusType busType, bool isBossDoor)
+        {
+            if (!_isRoomCleared) return;
+
+            bool advanced = isBossDoor ? _runState.EnterBossRoom() : _runState.AdvanceToNextRoom(busType);
+            if (advanced) LoadCurrentRoom();
+        }
+
+        private void BindRoomDoors(RoomShell shell)
+        {
+            BindDoor(shell.ExitDoorA);
+            BindDoor(shell.ExitDoorB);
+        }
+
+        private void BindDoor(CircuitExitDoor door)
+        {
+            if (door == null) return;
+            door.SetLocked();
+            door.Entered += OnExitDoorEntered;
+        }
+
+        private void UnsubscribeCurrentRoomDoors()
+        {
+            if (_currentRoom?.Shell == null) return;
+            if (_currentRoom.Shell.ExitDoorA != null) _currentRoom.Shell.ExitDoorA.Entered -= OnExitDoorEntered;
+            if (_currentRoom.Shell.ExitDoorB != null) _currentRoom.Shell.ExitDoorB.Entered -= OnExitDoorEntered;
+        }
+
+        private void DisableRoomHazards()
+        {
+            if (_currentRoom == null) return;
+            for (int i = 0; i < _currentRoom.Hazards.Count; i++)
+            {
+                _currentRoom.Hazards[i]?.SetHazardActive(false);
+            }
+        }
+
+        private static void WarpPlayerToEntry(RoomShell shell)
+        {
+            Transform player = PlayerLocator.Transform;
+            if (player == null) return;
+
+            Vector3 targetPos = shell.CellToWorld(shell.EntryCell, player.position.y);
+            CharacterController controller = player.GetComponent<CharacterController>();
+            if (controller != null) controller.enabled = false;
+            player.SetPositionAndRotation(targetPos, Quaternion.identity);
+            if (controller != null) controller.enabled = true;
+        }
+
+        private void SpawnBonusModuleDrop(Vector3 worldPos)
+        {
+            GameObject[] pickups = stageDefinition.BonusModulePickupPrefabs;
+            if (pickups == null || pickups.Length == 0) return;
+
+            GameObject prefab = pickups[UnityEngine.Random.Range(0, pickups.Length)];
+            if (prefab != null)
+            {
+                Instantiate(prefab, worldPos, Quaternion.identity, _currentRoom.Shell.DynamicContentRoot);
+            }
+        }
+
+        private void NotifyStateChanged()
+        {
+            if (_runState == null) return;
+
+            StateChanged?.Invoke(new CircuitRunSnapshot
+            {
+                StageDisplayName = stageDefinition.DisplayName,
+                CurrentRoomIndex = _runState.CurrentRoomIndex,
+                NormalRoomCount = _runState.NormalRoomCount,
+                IsBossRoom = _runState.IsBossRoom,
+                IsRoomCleared = _isRoomCleared,
+                IsBossDefeated = _isBossDefeated,
+                IsKeyCollected = _isKeyCollected,
+                ActiveBus = _runState.CurrentBus,
+                IsOverloaded = _runState.IsOverloaded,
+                BossDominantBus = _runState.GetDominantBus(),
+                OptionA = _optionA,
+                OptionB = _optionB,
+                OptionAOverloads = _optionA == _runState.CurrentBus && _runState.CurrentBus != CircuitBusType.None,
+                OptionBOverloads = _optionB == _runState.CurrentBus && _runState.CurrentBus != CircuitBusType.None,
+                RemainingEnemies = _spawner.AliveCount,
+                RoutedHistory = _runState.RoutedHistory
+            });
+        }
+    }
+}

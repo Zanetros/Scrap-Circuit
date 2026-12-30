@@ -25,7 +25,7 @@ $allowedRefs = @{
     'ScrapCircuit.Combat'    = @('ScrapCircuit.Core')
     'ScrapCircuit.Circuit'   = @('ScrapCircuit.Core', 'ScrapCircuit.Combat', 'Unity.InputSystem')
     'ScrapCircuit.Enemies'   = @('ScrapCircuit.Core', 'ScrapCircuit.Combat', 'Unity.AI.Navigation')
-    'ScrapCircuit.Arena'     = @('ScrapCircuit.Core', 'ScrapCircuit.Enemies')
+    'ScrapCircuit.Arena'     = @('ScrapCircuit.Core', 'ScrapCircuit.Enemies', 'Unity.AI.Navigation')
     'ScrapCircuit.Character' = @('ScrapCircuit.Core', 'ScrapCircuit.Combat', 'ScrapCircuit.Circuit', 'Unity.InputSystem', 'Unity.Cinemachine')
     'ScrapCircuit.UI'        = @('ScrapCircuit.Core', 'ScrapCircuit.Circuit', 'ScrapCircuit.Arena', 'Unity.InputSystem')
 }

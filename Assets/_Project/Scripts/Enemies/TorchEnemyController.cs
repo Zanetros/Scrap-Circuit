@@ -6,7 +6,7 @@ namespace ScrapCircuit.Enemies
 {
     [DisallowMultipleComponent]
     [RequireComponent(typeof(NavMeshAgent))]
-    public sealed class TorchEnemyController : MonoBehaviour
+    public sealed class TorchEnemyController : MonoBehaviour, IEnemyTargetReceiver
     {
         private enum State
         {

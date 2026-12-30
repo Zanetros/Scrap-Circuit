@@ -8,7 +8,7 @@ namespace ScrapCircuit.Enemies
 {
     [DisallowMultipleComponent]
     [RequireComponent(typeof(NavMeshAgent))]
-    public sealed class JetpackMissileEnemyController : MonoBehaviour
+    public sealed class JetpackMissileEnemyController : MonoBehaviour, IEnemyTargetReceiver
     {
         [Header("Navigation")]
         [SerializeField, Min(0.5f)] private float moveSpeed = 3.6f;

@@ -6,7 +6,7 @@ namespace ScrapCircuit.Enemies
 {
     [DisallowMultipleComponent]
     [RequireComponent(typeof(NavMeshAgent))]
-    public sealed class ContactChaserEnemyController : MonoBehaviour
+    public sealed class ContactChaserEnemyController : MonoBehaviour, IEnemyTargetReceiver
     {
         public enum BehaviorState
         {

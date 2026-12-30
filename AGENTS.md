@@ -12,7 +12,7 @@ Unity 6 (`6000.3.24f1`) isometric action roguelite. Keep context small; rely on 
 - `Combat` -> `Core`
 - `Circuit` -> `Core`, `Combat`, `Unity.InputSystem`
 - `Enemies` -> `Core`, `Combat`, `Unity.AI.Navigation`
-- `Arena` -> `Core`, `Enemies`
+- `Arena` -> `Core`, `Enemies`, `Unity.AI.Navigation`
 - `Character` -> `Core`, `Combat`, `Circuit`, `Unity.InputSystem`, `Unity.Cinemachine`
 - `UI` -> `Core`, `Circuit`, `Arena`, `Unity.InputSystem`
 
