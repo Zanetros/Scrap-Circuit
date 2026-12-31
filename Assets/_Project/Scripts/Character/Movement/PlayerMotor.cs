@@ -1,4 +1,5 @@
 using System;
+using ScrapCircuit.Circuit;
 using ScrapCircuit.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -35,6 +36,8 @@ namespace ScrapCircuit.Character
         [SerializeField] private float defaultGravity = -20f;
 
         private CharacterController _controller;
+        private PlayerBasicAttack _basicAttack;
+        private ChassisSocketSystem _socketSystem;
         private IMassProvider _massProvider;
         private IMoveSpeedModifierProvider _moveSpeedModifierProvider;
         private IDashModifierProvider _dashModifierProvider;
@@ -55,6 +58,7 @@ namespace ScrapCircuit.Character
 
         public Vector3 PlanarVelocity => _planarVelocity;
         public bool IsDashing => _isDashing;
+        public bool IsFiringLocked => IsActivelyFiring();
         public float DashCooldownRemaining => Mathf.Max(0f, _dashCooldownTimer);
         public float TotalMass => GetBaseMass() + GetAdditionalMass();
         public float EffectiveMoveSpeed => ComputeEffectiveMoveSpeed();
@@ -65,6 +69,8 @@ namespace ScrapCircuit.Character
         {
             _controller = GetComponent<CharacterController>();
             AlignControllerCenterToGround();
+            _basicAttack = GetComponent<PlayerBasicAttack>();
+            _socketSystem = GetComponent<ChassisSocketSystem>();
             _massProvider = GetComponent<IMassProvider>();
             _moveSpeedModifierProvider = GetComponent<IMoveSpeedModifierProvider>();
             _dashModifierProvider = GetComponent<IDashModifierProvider>();
@@ -163,6 +169,7 @@ namespace ScrapCircuit.Character
 
             Vector2 moveInput = ReadMoveInput();
             Vector3 desiredDirection = ResolveWorldDirection(moveInput);
+            bool isFiringLocked = IsActivelyFiring();
 
             if (!_isDashing && _dashBufferTimer > 0f && _dashCooldownTimer <= 0f)
             {
@@ -186,6 +193,7 @@ namespace ScrapCircuit.Character
             }
             else
             {
+                Vector3 walkDirection = ResolveWalkDirection(desiredDirection, isFiringLocked);
                 float effectiveSpeed = ComputeEffectiveMoveSpeed();
                 float massRatio = GetMassRatio();
                 float inertiaExp = config != null ? config.massInertiaExponent : 0.65f;
@@ -194,8 +202,8 @@ namespace ScrapCircuit.Character
                 float accel = (config != null ? config.acceleration : defaultAcceleration) * inertiaFactor;
                 float decel = (config != null ? config.deceleration : defaultDeceleration) * inertiaFactor;
 
-                Vector3 targetVelocity = desiredDirection * effectiveSpeed;
-                float rate = desiredDirection.sqrMagnitude > 0.001f ? accel : decel;
+                Vector3 targetVelocity = walkDirection * effectiveSpeed;
+                float rate = walkDirection.sqrMagnitude > 0.001f ? accel : decel;
                 _planarVelocity = Vector3.MoveTowards(_planarVelocity, targetVelocity, rate * dt);
             }
 
@@ -212,7 +220,7 @@ namespace ScrapCircuit.Character
             Vector3 motion = _planarVelocity + Vector3.up * _verticalVelocity;
             _controller.Move(motion * dt);
 
-            UpdateVisualRotation(dt);
+            UpdateVisualRotation(dt, isFiringLocked);
         }
 
         private void OnDashPerformed(InputAction.CallbackContext _)
@@ -255,30 +263,43 @@ namespace ScrapCircuit.Character
             Dashed?.Invoke(_dashDirection, kineticImpulse);
         }
 
-        private void UpdateVisualRotation(float dt)
+        public static Vector3 ResolveWalkDirection(Vector3 desiredDirection, bool isFiring)
         {
-            Vector3 lookDirection = Vector3.zero;
+            return isFiring ? Vector3.zero : desiredDirection;
+        }
 
-            if (aimController != null && aimController.HasValidAim)
+        public static Vector3 ComputeDesiredFacingDirection(
+            bool isFiring,
+            bool hasValidAim,
+            Vector3 aimDirection,
+            Vector3 planarVelocity)
+        {
+            if (isFiring)
             {
-                lookDirection = aimController.AimDirection;
-            }
-            else if (_planarVelocity.sqrMagnitude > 0.01f)
-            {
-                lookDirection = _planarVelocity.normalized;
+                aimDirection.y = 0f;
+                return hasValidAim && aimDirection.sqrMagnitude > 0.001f ? aimDirection.normalized : Vector3.zero;
             }
 
-            if (lookDirection.sqrMagnitude < 0.001f)
-            {
-                return;
-            }
+            planarVelocity.y = 0f;
+            return planarVelocity.sqrMagnitude > 0.01f ? planarVelocity.normalized : Vector3.zero;
+        }
+
+        private bool IsActivelyFiring()
+        {
+            return (_basicAttack != null && _basicAttack.IsFiring)
+                || (_socketSystem != null && _socketSystem.IsFiring);
+        }
+
+        private void UpdateVisualRotation(float dt, bool isFiring)
+        {
+            bool hasAim = aimController != null && aimController.HasValidAim;
+            Vector3 aimDir = hasAim ? aimController.AimDirection : Vector3.zero;
+            Vector3 lookDirection = ComputeDesiredFacingDirection(isFiring, hasAim, aimDir, _planarVelocity);
+            if (lookDirection.sqrMagnitude < 0.001f) return;
 
             float turnSpeed = config != null ? config.turnSpeed : defaultTurnSpeed;
             Quaternion targetRotation = Quaternion.LookRotation(lookDirection, Vector3.up);
-            visualRoot.rotation = Quaternion.Slerp(
-                visualRoot.rotation,
-                targetRotation,
-                1f - Mathf.Exp(-turnSpeed * dt));
+            visualRoot.rotation = Quaternion.Slerp(visualRoot.rotation, targetRotation, 1f - Mathf.Exp(-turnSpeed * dt));
         }
 
         private float GetBaseMass()

@@ -48,6 +48,7 @@ namespace ScrapCircuit.Circuit
         public float DashCooldownMultiplier => _totalDashCooldownMultiplier;
         public float DashDurationMultiplier => _totalDashDurationMultiplier;
         public int EquippedWeaponCount => _equippedWeaponCount;
+        public bool IsFiring { get; private set; }
         public int SocketCount => _socketTransforms != null
             ? _socketTransforms.Length
             : (weaponSocketTransforms != null ? weaponSocketTransforms.Length : 0);
@@ -129,14 +130,12 @@ namespace ScrapCircuit.Circuit
                 _runtimeFallbackFireRight.Disable();
             }
 
+            IsFiring = false;
             if (_equippedModules != null)
             {
                 for (int i = 0; i < _equippedModules.Length; i++)
                 {
-                    if (_equippedModules[i] != null)
-                    {
-                        _equippedModules[i].TickWeapon(false, transform.forward, transform.position, 0f);
-                    }
+                    if (_equippedModules[i] != null) _equippedModules[i].TickWeapon(false, transform.forward, transform.position, 0f);
                 }
             }
         }
@@ -145,10 +144,7 @@ namespace ScrapCircuit.Circuit
 
         private void Update()
         {
-            if (Time.timeScale <= 0f || _equippedModules == null || _equippedModules.Length == 0)
-            {
-                return;
-            }
+            if (Time.timeScale <= 0f || _equippedModules == null || _equippedModules.Length == 0) { IsFiring = false; return; }
 
             bool isLeftTriggerHeld = !PlayerControlGate.IsFireSuppressed && !HubSceneRules.IsMainHubScene(gameObject.scene.name) && IsFireLeftPressed();
             bool isRightTriggerHeld = !PlayerControlGate.IsFireSuppressed && !HubSceneRules.IsMainHubScene(gameObject.scene.name) && IsFireRightPressed();
@@ -159,6 +155,7 @@ namespace ScrapCircuit.Circuit
                 ? _aimProvider.AimWorldPoint
                 : transform.position + aimDir * 8f;
             float dt = Time.deltaTime;
+            bool anyWeaponFiring = false;
 
             for (int i = 0; i < _equippedModules.Length; i++)
             {
@@ -166,11 +163,12 @@ namespace ScrapCircuit.Circuit
                 if (module != null)
                 {
                     SocketFireChannel channel = GetSocketFireChannel(i);
-                    bool isTriggerHeld = channel == SocketFireChannel.Passive ||
-                                         (channel == SocketFireChannel.Left ? isLeftTriggerHeld : isRightTriggerHeld);
-                    module.TickWeapon(isTriggerHeld, aimDir, aimWorldPoint, dt);
+                    bool activeFire = channel == SocketFireChannel.Left ? isLeftTriggerHeld : (channel == SocketFireChannel.Right && isRightTriggerHeld);
+                    if (activeFire) anyWeaponFiring = true;
+                    module.TickWeapon(channel == SocketFireChannel.Passive || activeFire, aimDir, aimWorldPoint, dt);
                 }
             }
+            IsFiring = anyWeaponFiring;
         }
 
         public static ChassisSocketType ResolveSocketType(string socketTransformName, int socketIndex)

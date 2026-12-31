@@ -45,8 +45,10 @@ namespace ScrapCircuit.Character
         private InputAction _runtimeFallbackLeftAttack;
         private InputAction _runtimeFallbackRightAttack;
         private float _fireCooldownTimer;
+        private bool _isFiring;
 
         public bool HasEquippedWeaponModules => _socketSystem != null && _socketSystem.EquippedWeaponCount > 0;
+        public bool IsFiring => _isFiring;
 
         private void Awake()
         {
@@ -114,6 +116,8 @@ namespace ScrapCircuit.Character
             {
                 _runtimeFallbackRightAttack.Disable();
             }
+
+            _isFiring = false;
         }
 
         private void OnDestroy()
@@ -131,6 +135,7 @@ namespace ScrapCircuit.Character
         {
             if (Time.timeScale <= 0f || PlayerControlGate.IsFireSuppressed || HubSceneRules.IsMainHubScene(gameObject.scene.name))
             {
+                _isFiring = false;
                 return;
             }
 
@@ -141,6 +146,7 @@ namespace ScrapCircuit.Character
 
             bool leftActive = IsLeftAttackActive();
             bool rightActive = IsRightAttackActive();
+            _isFiring = !HasEquippedWeaponModules && (leftActive || rightActive);
 
             if (ShouldFireShot(leftActive, rightActive, HasEquippedWeaponModules, _fireCooldownTimer))
             {
