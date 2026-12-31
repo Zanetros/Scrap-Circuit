@@ -58,12 +58,15 @@ namespace ScrapCircuit.Editor
                 return;
             }
 
+            AnimationClip centeredForwardClip =
+                PlayerAnimSymmetrizer.BuildAndSaveCenteredForwardClip(runForwardClip);
+
             PlayerDirectionalAnimGenerator.DirectionalClips directional =
-                PlayerDirectionalAnimGenerator.GenerateDirectionalClips(runForwardClip);
+                PlayerDirectionalAnimGenerator.GenerateDirectionalClips(centeredForwardClip);
 
             AnimatorController controller = BuildDirectionalAnimatorController(
                 idleClip,
-                runForwardClip,
+                centeredForwardClip,
                 directional.Backward,
                 directional.Left,
                 directional.Right);
