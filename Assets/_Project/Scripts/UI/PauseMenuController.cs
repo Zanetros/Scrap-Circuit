@@ -47,11 +47,7 @@ namespace ScrapCircuit.UI
         {
             _uiDocument = GetComponent<UIDocument>();
 
-            GameObject playerObj = GameObject.FindWithTag("Player");
-            if (playerObj != null)
-            {
-                _playerHealth = playerObj.GetComponent<HealthComponent>();
-            }
+            _playerHealth = PlayerLocator.Health;
 
             EnsureGameOverScreenExists();
         }

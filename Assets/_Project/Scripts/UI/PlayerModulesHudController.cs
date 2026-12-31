@@ -32,13 +32,9 @@ namespace ScrapCircuit.UI
         {
             _uiDocument = GetComponent<UIDocument>();
 
-            if (playerSockets == null)
+            if (playerSockets == null && PlayerLocator.Transform != null)
             {
-                GameObject playerObj = GameObject.FindWithTag("Player");
-                if (playerObj != null)
-                {
-                    playerSockets = playerObj.GetComponent<ChassisSocketSystem>();
-                }
+                playerSockets = PlayerLocator.Transform.GetComponent<ChassisSocketSystem>();
             }
         }
 

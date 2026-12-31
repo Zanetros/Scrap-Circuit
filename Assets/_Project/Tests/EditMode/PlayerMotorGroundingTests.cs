@@ -28,11 +28,20 @@ namespace ScrapCircuit.Tests.EditMode
         }
 
         [Test]
-        public void ResolveWalkDirection_BlocksMovementWhileFiring()
+        public void ResolveWalkDirection_AllowsMovementWhileFiringUnlessMultiplierIsZero()
         {
             Vector3 north = Vector3.forward;
             Assert.AreEqual(north, PlayerMotor.ResolveWalkDirection(north, false));
-            Assert.AreEqual(Vector3.zero, PlayerMotor.ResolveWalkDirection(north, true));
+            Assert.AreEqual(north, PlayerMotor.ResolveWalkDirection(north, true, 0.5f));
+            Assert.AreEqual(Vector3.zero, PlayerMotor.ResolveWalkDirection(north, true, 0f));
+        }
+
+        [Test]
+        public void ApplyFiringSpeedMultiplier_HalvesMoveSpeedWhileFiring()
+        {
+            Assert.AreEqual(8f, PlayerMotor.ApplyFiringSpeedMultiplier(8f, false, 0.5f), 0.0001f);
+            Assert.AreEqual(4f, PlayerMotor.ApplyFiringSpeedMultiplier(8f, true, 0.5f), 0.0001f);
+            Assert.AreEqual(0f, PlayerMotor.ApplyFiringSpeedMultiplier(8f, true, 0f), 0.0001f);
         }
 
         [Test]

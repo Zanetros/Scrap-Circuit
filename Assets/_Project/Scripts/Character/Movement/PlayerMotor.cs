@@ -32,6 +32,7 @@ namespace ScrapCircuit.Character
         [SerializeField, Min(0.1f)] private float defaultMoveSpeed = 7.5f;
         [SerializeField, Min(0.1f)] private float defaultAcceleration = 45f;
         [SerializeField, Min(0.1f)] private float defaultDeceleration = 55f;
+        [SerializeField, Range(0f, 1f)] private float defaultFiringMoveSpeedMultiplier = 0.5f;
         [SerializeField, Min(0.1f)] private float defaultTurnSpeed = 18f;
         [SerializeField] private float defaultGravity = -20f;
 
@@ -58,7 +59,6 @@ namespace ScrapCircuit.Character
 
         public Vector3 PlanarVelocity => _planarVelocity;
         public bool IsDashing => _isDashing;
-        public bool IsFiringLocked => IsActivelyFiring();
         public float DashCooldownRemaining => Mathf.Max(0f, _dashCooldownTimer);
         public float TotalMass => GetBaseMass() + GetAdditionalMass();
         public float EffectiveMoveSpeed => ComputeEffectiveMoveSpeed();
@@ -75,20 +75,9 @@ namespace ScrapCircuit.Character
             _moveSpeedModifierProvider = GetComponent<IMoveSpeedModifierProvider>();
             _dashModifierProvider = GetComponent<IDashModifierProvider>();
 
-            if (visualRoot == null)
-            {
-                visualRoot = transform;
-            }
-
-            if (cameraRig == null)
-            {
-                cameraRig = FindFirstObjectByType<IsometricCameraRig>();
-            }
-
-            if (aimController == null)
-            {
-                aimController = GetComponent<PlayerAimController>();
-            }
+            if (visualRoot == null) visualRoot = transform;
+            if (cameraRig == null) cameraRig = FindFirstObjectByType<IsometricCameraRig>();
+            if (aimController == null) aimController = GetComponent<PlayerAimController>();
         }
 
         private void OnEnable()
@@ -169,7 +158,7 @@ namespace ScrapCircuit.Character
 
             Vector2 moveInput = ReadMoveInput();
             Vector3 desiredDirection = ResolveWorldDirection(moveInput);
-            bool isFiringLocked = IsActivelyFiring();
+            bool isFiring = IsActivelyFiring();
 
             if (!_isDashing && _dashBufferTimer > 0f && _dashCooldownTimer <= 0f)
             {
@@ -184,7 +173,7 @@ namespace ScrapCircuit.Character
                 if (_dashTimer <= 0f)
                 {
                     _isDashing = false;
-                    float maxNormalSpeed = ComputeEffectiveMoveSpeed();
+                    float maxNormalSpeed = ComputeMoveSpeedForState(isFiring);
                     if (_planarVelocity.magnitude > maxNormalSpeed)
                     {
                         _planarVelocity = _planarVelocity.normalized * maxNormalSpeed;
@@ -193,8 +182,8 @@ namespace ScrapCircuit.Character
             }
             else
             {
-                Vector3 walkDirection = ResolveWalkDirection(desiredDirection, isFiringLocked);
-                float effectiveSpeed = ComputeEffectiveMoveSpeed();
+                Vector3 walkDirection = ResolveWalkDirection(desiredDirection, isFiring, GetFiringMoveSpeedMultiplier());
+                float effectiveSpeed = ComputeMoveSpeedForState(isFiring);
                 float massRatio = GetMassRatio();
                 float inertiaExp = config != null ? config.massInertiaExponent : 0.65f;
                 float inertiaFactor = 1f / Mathf.Pow(massRatio, inertiaExp);
@@ -208,19 +197,13 @@ namespace ScrapCircuit.Character
             }
 
             float gravity = config != null ? config.gravity : defaultGravity;
-            if (_controller.isGrounded && _verticalVelocity < 0f)
-            {
-                _verticalVelocity = -2f;
-            }
-            else
-            {
-                _verticalVelocity += gravity * dt;
-            }
+            if (_controller.isGrounded && _verticalVelocity < 0f) _verticalVelocity = -2f;
+            else _verticalVelocity += gravity * dt;
 
             Vector3 motion = _planarVelocity + Vector3.up * _verticalVelocity;
             _controller.Move(motion * dt);
 
-            UpdateVisualRotation(dt, isFiringLocked);
+            UpdateVisualRotation(dt, isFiring);
         }
 
         private void OnDashPerformed(InputAction.CallbackContext _)
@@ -263,9 +246,14 @@ namespace ScrapCircuit.Character
             Dashed?.Invoke(_dashDirection, kineticImpulse);
         }
 
-        public static Vector3 ResolveWalkDirection(Vector3 desiredDirection, bool isFiring)
+        public static Vector3 ResolveWalkDirection(Vector3 desiredDirection, bool isFiring, float firingSpeedMultiplier = 0.5f)
         {
-            return isFiring ? Vector3.zero : desiredDirection;
+            return isFiring && firingSpeedMultiplier <= 0f ? Vector3.zero : desiredDirection;
+        }
+
+        public static float ApplyFiringSpeedMultiplier(float moveSpeed, bool isFiring, float firingSpeedMultiplier)
+        {
+            return isFiring ? moveSpeed * Mathf.Clamp01(firingSpeedMultiplier) : moveSpeed;
         }
 
         public static Vector3 ComputeDesiredFacingDirection(
@@ -316,6 +304,16 @@ namespace ScrapCircuit.Character
         private float GetMassRatio()
         {
             return Mathf.Max(1f, TotalMass / GetBaseMass());
+        }
+
+        private float GetFiringMoveSpeedMultiplier()
+        {
+            return Mathf.Clamp01(config != null ? config.firingMoveSpeedMultiplier : defaultFiringMoveSpeedMultiplier);
+        }
+
+        private float ComputeMoveSpeedForState(bool isFiring)
+        {
+            return ApplyFiringSpeedMultiplier(ComputeEffectiveMoveSpeed(), isFiring, GetFiringMoveSpeedMultiplier());
         }
 
         private float ComputeEffectiveMoveSpeed()

@@ -70,7 +70,6 @@ namespace ScrapCircuit.Tests.EditMode
             Assert.That(run.AdvanceToNextRoom(CircuitBusType.Workshop), Is.True);
             Assert.That(run.IsFinalNormalRoom, Is.True);
             Assert.That(run.AdvanceToNextRoom(CircuitBusType.HighVoltage), Is.False);
-            Assert.That(run.GetDominantBus(), Is.EqualTo(CircuitBusType.HighVoltage));
 
             Assert.That(run.EnterBossRoom(), Is.True);
             Assert.That(run.IsBossRoom, Is.True);
@@ -200,35 +199,6 @@ namespace ScrapCircuit.Tests.EditMode
 
             List<int> capped = EnemyBudgetPlanner.Plan(options, budget: 50f, roomIndex: 4, maxEnemies: 5, seed: 42);
             Assert.That(capped.Count, Is.EqualTo(5));
-        }
-
-        [Test]
-        public void FactorySupervisorBoss_ReactsToDominantCircuitBus()
-        {
-            var host = new GameObject("BossTestHost");
-            try
-            {
-                host.AddComponent<NavMeshAgent>();
-                host.AddComponent<HealthComponent>();
-                FactorySupervisorBossController boss = host.AddComponent<FactorySupervisorBossController>();
-
-                boss.ApplyCircuitModifier(CircuitBusType.HighVoltage);
-                Assert.That(boss.DominantBus, Is.EqualTo(CircuitBusType.HighVoltage));
-                Assert.That(boss.SpeedMultiplier, Is.GreaterThan(1f));
-                Assert.That(boss.CooldownMultiplier, Is.LessThan(1f));
-
-                boss.ApplyCircuitModifier(CircuitBusType.Hydraulic);
-                Assert.That(boss.DominantBus, Is.EqualTo(CircuitBusType.Hydraulic));
-                Assert.That(boss.ChargeDamageMultiplier, Is.GreaterThan(1f));
-
-                boss.ApplyCircuitModifier(CircuitBusType.Workshop);
-                Assert.That(boss.DominantBus, Is.EqualTo(CircuitBusType.Workshop));
-                Assert.That(boss.SpeedMultiplier, Is.EqualTo(1f));
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(host);
-            }
         }
 
         [Test]

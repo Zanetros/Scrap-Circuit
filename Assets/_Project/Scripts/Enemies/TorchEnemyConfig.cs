@@ -54,5 +54,9 @@ namespace ScrapCircuit.Enemies
 
         [Range(5f, 90f)]
         public float flameConeHalfAngle = 32f;
+
+        [Header("Hit Stun")]
+        [Min(0f)]
+        public float hitStunDuration = EnemyHitStunTracker.DefaultDuration;
     }
 }

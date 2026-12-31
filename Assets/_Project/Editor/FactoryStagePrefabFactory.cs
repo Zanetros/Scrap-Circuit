@@ -211,7 +211,7 @@ namespace ScrapCircuit.EditorTools
             NavMeshSurface surface = root.AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;
 
-            shell.ConfigureReferences(surface, dynamicRoot, doorA, doorB, roomAccents.ToArray(), panelAccents.ToArray(), bossSockets.ToArray());
+            shell.ConfigureReferences(surface, dynamicRoot, doorA, doorB, roomAccents.ToArray(), panelAccents.ToArray());
 
             GameObject saved = SaveAndDestroyPrefab(root, spec.AssetPath);
             return saved.GetComponent<RoomShell>();

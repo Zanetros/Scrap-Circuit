@@ -28,7 +28,6 @@ namespace ScrapCircuit.Arena
         [SerializeField] private CircuitExitDoor exitDoorB;
         [SerializeField] private Renderer[] roomAccentRenderers = Array.Empty<Renderer>();
         [SerializeField] private Renderer[] routingPanelRenderers = Array.Empty<Renderer>();
-        [SerializeField] private Renderer[] bossSocketRenderers = Array.Empty<Renderer>();
 
         private MaterialPropertyBlock _propertyBlock;
 
@@ -110,31 +109,6 @@ namespace ScrapCircuit.Arena
             ApplyColorToRenderers(routingPanelRenderers, color, active ? 1.8f : 0.1f);
         }
 
-        public void ApplyBossSocketHistory(IReadOnlyList<CircuitBusType> routedHistory)
-        {
-            if (bossSocketRenderers == null || bossSocketRenderers.Length == 0)
-            {
-                return;
-            }
-
-            for (int i = 0; i < bossSocketRenderers.Length; i++)
-            {
-                Renderer r = bossSocketRenderers[i];
-                if (r == null)
-                {
-                    continue;
-                }
-
-                CircuitBusType bus = (routedHistory != null && i < routedHistory.Count)
-                    ? routedHistory[i]
-                    : CircuitBusType.None;
-                Color color = bus == CircuitBusType.None
-                    ? new Color(0.2f, 0.22f, 0.26f, 1f)
-                    : CircuitBusInfo.GetColor(bus);
-                ApplyColorToRenderer(r, color, bus == CircuitBusType.None ? 0.1f : 2.0f);
-            }
-        }
-
         public void RebuildNavMesh()
         {
             if (navMeshSurface != null)
@@ -197,8 +171,7 @@ namespace ScrapCircuit.Arena
             CircuitExitDoor doorA,
             CircuitExitDoor doorB,
             Renderer[] roomAccents,
-            Renderer[] panelAccents,
-            Renderer[] bossSockets)
+            Renderer[] panelAccents)
         {
             navMeshSurface = surface;
             dynamicContentRoot = dynamicRoot;
@@ -206,7 +179,6 @@ namespace ScrapCircuit.Arena
             exitDoorB = doorB;
             roomAccentRenderers = roomAccents ?? Array.Empty<Renderer>();
             routingPanelRenderers = panelAccents ?? Array.Empty<Renderer>();
-            bossSocketRenderers = bossSockets ?? Array.Empty<Renderer>();
         }
 
         private void ApplyColorToRenderers(Renderer[] renderers, Color color, float emissionIntensity)

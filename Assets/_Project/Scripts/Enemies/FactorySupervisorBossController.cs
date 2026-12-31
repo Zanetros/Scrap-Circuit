@@ -4,7 +4,6 @@ using ScrapCircuit.Combat;
 using ScrapCircuit.Core;
 using UnityEngine;
 using UnityEngine.AI;
-using UnityEngine.Pool;
 
 namespace ScrapCircuit.Enemies
 {
@@ -15,6 +14,7 @@ namespace ScrapCircuit.Enemies
     {
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+        private static readonly Color DefaultAccentColor = new Color(0.78f, 0.82f, 0.9f, 1f);
 
         private enum BossState { Chase = 0, VolleyTelegraph = 1, ChargeTelegraph = 2, Charging = 3, Recover = 4 }
 
@@ -58,12 +58,10 @@ namespace ScrapCircuit.Enemies
         private HealthComponent _health;
         private Transform _target;
         private IDamageable _targetDamageable;
-        private ObjectPool<BasicProjectile> _projectilePool;
-        private Transform _poolContainer;
+        private BasicProjectilePool _projectilePool;
         private MaterialPropertyBlock _propertyBlock;
 
         private BossState _state = BossState.Chase;
-        private CircuitBusProfile _busProfile = CircuitBusInfo.GetProfile(CircuitBusType.None);
         private float _stateTimer;
         private float _attackTimer = 1.4f;
         private float _summonTimer = 5f;
@@ -73,22 +71,10 @@ namespace ScrapCircuit.Enemies
         private bool _chargeHitDealt;
         private int _attackPatternIndex;
 
-        public CircuitBusType DominantBus => _busProfile.BusType;
-        public float SpeedMultiplier => _busProfile.BossSpeedMultiplier;
-        public float CooldownMultiplier => _busProfile.BossCooldownMultiplier;
-        public float ChargeDamageMultiplier => _busProfile.BossChargeDamageMultiplier;
-
         public void SetTarget(Transform newTarget)
         {
             _target = newTarget;
             _targetDamageable = _target != null ? _target.GetComponent<IDamageable>() : null;
-        }
-
-        public void ApplyCircuitModifier(CircuitBusType dominantBus)
-        {
-            _busProfile = CircuitBusInfo.GetProfile(dominantBus);
-            ApplyAgentSettings();
-            ApplyAccentColor(_busProfile.AccentColor, dominantBus == CircuitBusType.None ? 0.5f : 1.8f);
         }
 
         public void ConfigurePrefabs(BasicProjectile projectile, GameObject minionPrefab, Transform muzzle, Renderer[] accents)
@@ -121,6 +107,7 @@ namespace ScrapCircuit.Enemies
         {
             _avoidancePriority = EnemyCrowdCoordinator.Register(transform, EnemyCrowdRole.Boss, 2.6f);
             _health.Died += OnBossDied;
+            _state = BossState.Chase;
             if (_target == null) SetTarget(PlayerLocator.Transform);
             ApplyAgentSettings();
         }
@@ -134,15 +121,20 @@ namespace ScrapCircuit.Enemies
         private void OnDestroy()
         {
             ClearSurvivingMinions();
-            if (_poolContainer != null) Destroy(_poolContainer.gameObject);
+            _projectilePool?.Dispose();
         }
 
         private void Update()
         {
-            if (_health.IsDead || !EnsureActiveTarget()) return;
+            Tick(Time.deltaTime);
+        }
+
+        public void Tick(float dt)
+        {
+            if (_health.IsDead || dt <= 0f || !EnsureActiveTarget()) return;
 
             PruneDeadMinions();
-            _stateHandlers[(int)_state](Time.deltaTime);
+            _stateHandlers[(int)_state](dt);
         }
 
         private bool EnsureActiveTarget()
@@ -194,7 +186,7 @@ namespace ScrapCircuit.Enemies
 
         private void TickCharging(float dt)
         {
-            Vector3 step = _chargeDirection * (chargeSpeed * _busProfile.BossSpeedMultiplier * dt);
+            Vector3 step = _chargeDirection * (chargeSpeed * dt);
             if (_agent.isOnNavMesh) _agent.Move(step);
             else transform.position += step;
 
@@ -209,7 +201,7 @@ namespace ScrapCircuit.Enemies
             if (_stateTimer > 0f) return;
 
             _state = BossState.Chase;
-            _attackTimer = attackCooldown * _busProfile.BossCooldownMultiplier;
+            _attackTimer = attackCooldown;
         }
 
         private void UpdateChasePath(float dt)
@@ -230,7 +222,7 @@ namespace ScrapCircuit.Enemies
             if (_summonTimer > 0f || scrapOrbPrefab == null || _activeMinions.Count >= maxActiveMinions) return;
 
             SummonMinions();
-            _summonTimer = summonCooldown * _busProfile.BossCooldownMultiplier;
+            _summonTimer = summonCooldown;
         }
 
         private void BeginNextAttack()
@@ -238,7 +230,7 @@ namespace ScrapCircuit.Enemies
             StopAgent();
             bool useCharge = (_attackPatternIndex++ % 2) == 1;
             _state = useCharge ? BossState.ChargeTelegraph : BossState.VolleyTelegraph;
-            _stateTimer = (useCharge ? chargeTelegraphDuration : volleyTelegraphDuration) * _busProfile.BossCooldownMultiplier;
+            _stateTimer = useCharge ? chargeTelegraphDuration : volleyTelegraphDuration;
             ApplyAccentColor(useCharge ? new Color(1f, 0.25f, 0.12f, 1f) : new Color(1f, 0.85f, 0.2f, 1f), 2.5f);
         }
 
@@ -248,18 +240,17 @@ namespace ScrapCircuit.Enemies
 
             Vector3 delta = _target.position - transform.position;
             delta.y = 0f;
-            float radius = chargeHitRadius * _busProfile.BossChargeRadiusMultiplier;
-            if (delta.sqrMagnitude > radius * radius) return;
+            if (delta.sqrMagnitude > chargeHitRadius * chargeHitRadius) return;
 
-            _targetDamageable.TakeDamage(chargeDamage * _busProfile.BossChargeDamageMultiplier);
+            _targetDamageable.TakeDamage(chargeDamage);
             _chargeHitDealt = true;
         }
 
         private void EnterRecover()
         {
             _state = BossState.Recover;
-            _stateTimer = recoverDuration * _busProfile.BossCooldownMultiplier;
-            ApplyAccentColor(_busProfile.AccentColor, _busProfile.BusType == CircuitBusType.None ? 0.5f : 1.8f);
+            _stateTimer = recoverDuration;
+            ApplyAccentColor(DefaultAccentColor, 0.5f);
         }
 
         private void FireRivetVolley()
@@ -283,7 +274,7 @@ namespace ScrapCircuit.Enemies
                 Vector3 dir = Quaternion.AngleAxis(startAngle + i * angleStep, Vector3.up) * baseDir;
                 _projectilePool.Get().Launch(
                     transform, spawnPos, dir, projectileSpeed, projectileDamage, projectileRadius,
-                    projectileLifetime, projectileHitMask, ReleaseProjectile, targetTagFilter: PlayerLocator.PlayerTag);
+                    projectileLifetime, projectileHitMask, _projectilePool.Release, targetTagFilter: PlayerLocator.PlayerTag);
             }
         }
 
@@ -328,16 +319,13 @@ namespace ScrapCircuit.Enemies
 
         private void FaceTarget(float dt, float turnSpeed)
         {
-            Vector3 toTarget = _target.position - transform.position;
-            toTarget.y = 0f;
-            if (toTarget.sqrMagnitude < 0.001f) return;
-            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(toTarget.normalized, Vector3.up), 1f - Mathf.Exp(-turnSpeed * dt));
+            EnemyTargetingUtility.FaceDirection(transform, _target.position - transform.position, turnSpeed, dt);
         }
 
         private void ApplyAgentSettings()
         {
             if (_agent == null) return;
-            _agent.speed = baseMoveSpeed * _busProfile.BossSpeedMultiplier;
+            _agent.speed = baseMoveSpeed;
             _agent.acceleration = acceleration;
             _agent.angularSpeed = angularSpeed;
             _agent.stoppingDistance = 4.5f;
@@ -346,9 +334,7 @@ namespace ScrapCircuit.Enemies
 
         private void StopAgent()
         {
-            if (!_agent.isOnNavMesh) return;
-            _agent.isStopped = true;
-            _agent.velocity = Vector3.zero;
+            EnemyHitStunTracker.FreezeAgent(_agent);
         }
 
         private void ApplyAccentColor(Color color, float emissionIntensity)
@@ -370,21 +356,7 @@ namespace ScrapCircuit.Enemies
         private void InitializeProjectilePool()
         {
             if (_projectilePool != null || projectilePrefab == null) return;
-            _poolContainer = new GameObject($"{name}_BossProjectiles").transform;
-            _projectilePool = new ObjectPool<BasicProjectile>(
-                createFunc: () => { BasicProjectile p = Instantiate(projectilePrefab, _poolContainer); p.gameObject.SetActive(false); return p; },
-                actionOnGet: null,
-                actionOnRelease: p => { if (p != null) p.gameObject.SetActive(false); },
-                actionOnDestroy: p => { if (p != null) Destroy(p.gameObject); },
-                collectionCheck: false,
-                defaultCapacity: 10,
-                maxSize: 24);
-        }
-
-        private void ReleaseProjectile(BasicProjectile proj)
-        {
-            if (_projectilePool != null) _projectilePool.Release(proj);
-            else if (proj != null) proj.gameObject.SetActive(false);
+            _projectilePool = new BasicProjectilePool(projectilePrefab, $"{name}_BossProjectiles", 10, 24);
         }
     }
 }

@@ -2,7 +2,6 @@ using ScrapCircuit.Combat;
 using ScrapCircuit.Core;
 using UnityEngine;
 using UnityEngine.AI;
-using UnityEngine.Pool;
 
 namespace ScrapCircuit.Enemies
 {
@@ -29,6 +28,9 @@ namespace ScrapCircuit.Enemies
         [SerializeField] private LayerMask lineOfSightMask = ~0;
         [SerializeField, Min(0.1f)] private float lineOfSightHeight = 0.95f;
 
+        [Header("Hit Stun")]
+        [SerializeField, Min(0f)] private float hitStunDuration = EnemyHitStunTracker.DefaultDuration;
+
         [Header("References")]
         [SerializeField] private Transform target;
         [SerializeField] private Transform muzzlePoint;
@@ -37,15 +39,20 @@ namespace ScrapCircuit.Enemies
         [SerializeField] private AudioClip rivetShotClip;
         [SerializeField, Range(0f, 1f)] private float shotVolume = 0.55f;
 
-        private readonly RaycastHit[] _losBuffer = new RaycastHit[8];
+        private readonly EnemyHitStunTracker _hitStun = new EnemyHitStunTracker();
 
         private NavMeshAgent _agent;
-        private ObjectPool<BasicProjectile> _projectilePool;
-        private Transform _poolContainer;
+        private BasicProjectilePool _projectilePool;
         private float _repathTimer;
         private float _fireTimer;
         private int _avoidancePriority = 58;
         private IDamageable _targetDamageable;
+
+        public bool IsHitStunned => _hitStun.IsStunned;
+        public float HitStunTimeRemaining => _hitStun.RemainingTime;
+        public float HitStunDuration => hitStunDuration;
+
+        public void SetHitStunDuration(float duration) => hitStunDuration = Mathf.Max(0f, duration);
 
         private void Awake()
         {
@@ -54,11 +61,7 @@ namespace ScrapCircuit.Enemies
 
             if (target == null)
             {
-                GameObject playerObj = GameObject.FindWithTag("Player");
-                if (playerObj != null)
-                {
-                    target = playerObj.transform;
-                }
+                target = PlayerLocator.Transform;
             }
 
             CacheTargetDamageable();
@@ -73,6 +76,7 @@ namespace ScrapCircuit.Enemies
             }
 
             _avoidancePriority = EnemyCrowdCoordinator.Register(transform, EnemyCrowdRole.MidRange, 2.2f);
+            _hitStun.Bind(GetComponent<HealthComponent>(), () => hitStunDuration, OnHitStunTriggered, transform.Find("VisualRoot"));
             ApplyAgentSettings();
             _repathTimer = 0f;
             _fireTimer = fireCooldown * 0.6f;
@@ -80,16 +84,13 @@ namespace ScrapCircuit.Enemies
 
         private void OnDisable()
         {
+            _hitStun.Unbind();
             EnemyCrowdCoordinator.Unregister(transform);
         }
 
         private void OnDestroy()
         {
             _projectilePool?.Dispose();
-            if (_poolContainer != null)
-            {
-                Destroy(_poolContainer.gameObject);
-            }
         }
 
         public void SetTarget(Transform newTarget)
@@ -105,7 +106,28 @@ namespace ScrapCircuit.Enemies
 
         private void Update()
         {
-            if (target == null || !_agent.isOnNavMesh)
+            Tick(Time.deltaTime);
+        }
+
+        public void Tick(float dt)
+        {
+            if (dt <= 0f)
+            {
+                return;
+            }
+
+            if (_hitStun.IsStunned)
+            {
+                EnemyHitStunTracker.FreezeAgent(_agent);
+                if (!_hitStun.Tick(dt))
+                {
+                    _repathTimer = 0f;
+                }
+
+                return;
+            }
+
+            if (target == null || _agent == null || !_agent.isOnNavMesh)
             {
                 return;
             }
@@ -121,7 +143,6 @@ namespace ScrapCircuit.Enemies
                 return;
             }
 
-            float dt = Time.deltaTime;
             if (_fireTimer > 0f)
             {
                 _fireTimer = Mathf.Max(0f, _fireTimer - dt);
@@ -183,6 +204,11 @@ namespace ScrapCircuit.Enemies
             }
         }
 
+        private void OnHitStunTriggered()
+        {
+            EnemyHitStunTracker.FreezeAgent(_agent);
+        }
+
         private void FireRivet(Vector3 toTarget)
         {
             if (_projectilePool == null)
@@ -209,8 +235,8 @@ namespace ScrapCircuit.Enemies
                 projectileRadius,
                 projectileLifetime,
                 lineOfSightMask,
-                ReleaseProjectile,
-                targetTagFilter: "Player");
+                _projectilePool.Release,
+                targetTagFilter: PlayerLocator.PlayerTag);
 
             if (audioSource != null && rivetShotClip != null)
             {
@@ -250,69 +276,12 @@ namespace ScrapCircuit.Enemies
 
         private void FaceDirection(Vector3 planarDir, float dt)
         {
-            if (planarDir.sqrMagnitude < 0.0001f)
-            {
-                return;
-            }
-
-            Quaternion targetRot = Quaternion.LookRotation(planarDir.normalized, Vector3.up);
-            transform.rotation = Quaternion.Slerp(
-                transform.rotation,
-                targetRot,
-                1f - Mathf.Exp(-aimTurnSpeed * dt));
+            EnemyTargetingUtility.FaceDirection(transform, planarDir, aimTurnSpeed, dt);
         }
 
         private bool HasLineOfSightToTarget()
         {
-            if (target == null)
-            {
-                return false;
-            }
-
-            Vector3 origin = transform.position + Vector3.up * lineOfSightHeight;
-            Vector3 destination = target.position + Vector3.up * lineOfSightHeight;
-            Vector3 delta = destination - origin;
-            float dist = delta.magnitude;
-            if (dist <= 0.05f)
-            {
-                return true;
-            }
-
-            int rayHits = Physics.RaycastNonAlloc(
-                origin,
-                delta / dist,
-                _losBuffer,
-                dist,
-                lineOfSightMask,
-                QueryTriggerInteraction.Ignore);
-
-            float nearestObstacle = float.MaxValue;
-            float targetHitDist = dist;
-
-            for (int i = 0; i < rayHits; i++)
-            {
-                Transform hitTf = _losBuffer[i].transform;
-                if (hitTf == transform || hitTf.IsChildOf(transform))
-                {
-                    continue;
-                }
-
-                if (hitTf == target || hitTf.IsChildOf(target))
-                {
-                    if (_losBuffer[i].distance < targetHitDist)
-                    {
-                        targetHitDist = _losBuffer[i].distance;
-                    }
-                    continue;
-                }
-
-                if (_losBuffer[i].distance < nearestObstacle)
-                {
-                    nearestObstacle = _losBuffer[i].distance;
-                }
-            }
-
-            return nearestObstacle > targetHitDist;
+            return EnemyTargetingUtility.HasLineOfSight(transform, target, lineOfSightHeight, lineOfSightMask);
         }
 
         private void ApplyAgentSettings()
@@ -339,50 +308,7 @@ namespace ScrapCircuit.Enemies
                 return;
             }
 
-            _poolContainer = new GameObject($"{name}_RivetPool").transform;
-            _projectilePool = new ObjectPool<BasicProjectile>(
-                createFunc: CreateProjectile,
-                actionOnGet: null,
-                actionOnRelease: OnReleaseProjectile,
-                actionOnDestroy: OnDestroyProjectile,
-                collectionCheck: false,
-                defaultCapacity: 8,
-                maxSize: 24);
-        }
-
-        private BasicProjectile CreateProjectile()
-        {
-            BasicProjectile p = Instantiate(projectilePrefab, _poolContainer);
-            p.gameObject.SetActive(false);
-            return p;
-        }
-
-        private void ReleaseProjectile(BasicProjectile p)
-        {
-            if (_projectilePool != null)
-            {
-                _projectilePool.Release(p);
-            }
-            else if (p != null)
-            {
-                p.gameObject.SetActive(false);
-            }
-        }
-
-        private static void OnReleaseProjectile(BasicProjectile p)
-        {
-            if (p != null)
-            {
-                p.gameObject.SetActive(false);
-            }
-        }
-
-        private static void OnDestroyProjectile(BasicProjectile p)
-        {
-            if (p != null)
-            {
-                Destroy(p.gameObject);
-            }
+            _projectilePool = new BasicProjectilePool(projectilePrefab, $"{name}_RivetPool", 8, 24);
         }
     }
 }

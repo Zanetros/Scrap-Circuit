@@ -136,49 +136,7 @@ namespace ScrapCircuit.Enemies
 
         public static bool HasLineOfSight(Transform self, Transform target, float height, LayerMask lineOfSightMask)
         {
-            if (self == null || target == null)
-            {
-                return false;
-            }
-
-            Vector3 origin = self.position + Vector3.up * height;
-            Vector3 destination = target.position + Vector3.up * height;
-            Vector3 delta = destination - origin;
-            float dist = delta.magnitude;
-            if (dist <= 0.05f)
-            {
-                return true;
-            }
-
-            Vector3 dir = delta / dist;
-            RaycastHit[] hits = Physics.RaycastAll(origin, dir, dist, lineOfSightMask, QueryTriggerInteraction.Ignore);
-            float nearestObstacleDist = float.MaxValue;
-            float targetHitDist = dist;
-
-            for (int i = 0; i < hits.Length; i++)
-            {
-                Transform hitTransform = hits[i].transform;
-                if (hitTransform == self || hitTransform.IsChildOf(self))
-                {
-                    continue;
-                }
-
-                if (hitTransform == target || hitTransform.IsChildOf(target))
-                {
-                    if (hits[i].distance < targetHitDist)
-                    {
-                        targetHitDist = hits[i].distance;
-                    }
-                    continue;
-                }
-
-                if (hits[i].distance < nearestObstacleDist)
-                {
-                    nearestObstacleDist = hits[i].distance;
-                }
-            }
-
-            return nearestObstacleDist > targetHitDist;
+            return EnemyTargetingUtility.HasLineOfSight(self, target, height, lineOfSightMask);
         }
     }
 }

@@ -8,13 +8,7 @@ namespace ScrapCircuit.Enemies
     [RequireComponent(typeof(NavMeshAgent))]
     public sealed class TorchEnemyController : MonoBehaviour, IEnemyTargetReceiver
     {
-        private enum State
-        {
-            Chasing,
-            Windup,
-            Firing,
-            Cooldown
-        }
+        private enum State { Chasing, Windup, Firing, Cooldown, HitStun }
 
         [Header("Configuration Source")]
         [Tooltip("Optional preset asset. Enable 'Override In Inspector' below to tune values directly on this GameObject.")]
@@ -51,12 +45,16 @@ namespace ScrapCircuit.Enemies
         [Tooltip("Automatically scales particle start speed so the flame length matches Attack Range.")]
         [SerializeField] private bool autoMatchFlameToRange = true;
 
+        [Header("Hit Stun")]
+        [SerializeField, Min(0f)] private float hitStunDuration = EnemyHitStunTracker.DefaultDuration;
+
         [Header("References")]
         [SerializeField] private Transform target;
         [SerializeField] private ParticleSystem torchFlameParticles;
         [SerializeField] private AudioSource torchLoopAudio;
 
         private readonly ParticleSystem.Particle[] _particleBuffer = new ParticleSystem.Particle[128];
+        private readonly EnemyHitStunTracker _hitStun = new EnemyHitStunTracker();
 
         private NavMeshAgent _agent;
         private IDamageable _targetDamageable;
@@ -67,6 +65,11 @@ namespace ScrapCircuit.Enemies
         private int _avoidancePriority = 40;
 
         public bool IsFiring => _state == State.Firing;
+        public bool IsHitStunned => _hitStun.IsStunned;
+        public float HitStunTimeRemaining => _hitStun.RemainingTime;
+        public float HitStunDuration => UseConfig ? config.hitStunDuration : hitStunDuration;
+
+        public void SetHitStunDuration(float duration) => hitStunDuration = Mathf.Max(0f, duration);
 
         private float MoveSpeed => UseConfig ? config.moveSpeed : moveSpeed;
         private float Acceleration => UseConfig ? config.acceleration : acceleration;
@@ -93,11 +96,7 @@ namespace ScrapCircuit.Enemies
 
             if (target == null)
             {
-                GameObject playerObj = GameObject.FindWithTag("Player");
-                if (playerObj != null)
-                {
-                    target = playerObj.transform;
-                }
+                target = PlayerLocator.Transform;
             }
 
             CacheTargetDamageable();
@@ -106,12 +105,10 @@ namespace ScrapCircuit.Enemies
 
         private void OnEnable()
         {
-            if (_agent == null)
-            {
-                _agent = GetComponent<NavMeshAgent>();
-            }
+            if (_agent == null) _agent = GetComponent<NavMeshAgent>();
 
             _avoidancePriority = EnemyCrowdCoordinator.Register(transform, EnemyCrowdRole.CloseRange, 1.95f);
+            _hitStun.Bind(GetComponent<HealthComponent>(), () => HitStunDuration, OnHitStunTriggered, transform.Find("VisualRoot"));
             ApplyRuntimeSettings();
             _state = State.Chasing;
             _repathTimer = 0f;
@@ -120,40 +117,48 @@ namespace ScrapCircuit.Enemies
 
         private void OnDisable()
         {
+            _hitStun.Unbind();
             EnemyCrowdCoordinator.Unregister(transform);
             SetFlameActive(false);
         }
 
         private void OnValidate()
         {
-            if (attackExitRange < attackRange + 0.1f)
-            {
-                attackExitRange = attackRange + 0.1f;
-            }
-
-            if (_agent == null)
-            {
-                _agent = GetComponent<NavMeshAgent>();
-            }
-
+            if (attackExitRange < attackRange + 0.1f) attackExitRange = attackRange + 0.1f;
+            if (_agent == null) _agent = GetComponent<NavMeshAgent>();
             ApplyRuntimeSettings();
         }
 
         private void Update()
         {
-            ApplyRuntimeSettings();
+            Tick(Time.deltaTime);
+        }
 
-            if (target == null || !_agent.isOnNavMesh)
+        public void Tick(float dt)
+        {
+            ApplyRuntimeSettings();
+            if (dt <= 0f) return;
+
+            if (_hitStun.IsStunned)
+            {
+                SetFlameActive(false);
+                EnemyHitStunTracker.FreezeAgent(_agent);
+                if (!_hitStun.Tick(dt))
+                {
+                    _repathTimer = 0f;
+                    if (_agent != null && _agent.isOnNavMesh) EnterChasing();
+                    else _state = State.Chasing;
+                }
+                return;
+            }
+
+            if (target == null || _agent == null || !_agent.isOnNavMesh)
             {
                 SetFlameActive(false);
                 return;
             }
 
-            if (_targetDamageable == null)
-            {
-                CacheTargetDamageable();
-            }
-
+            if (_targetDamageable == null) CacheTargetDamageable();
             if (_targetDamageable != null && _targetDamageable.IsDead)
             {
                 _agent.isStopped = true;
@@ -161,7 +166,6 @@ namespace ScrapCircuit.Enemies
                 return;
             }
 
-            float dt = Time.deltaTime;
             EnemyCrowdCoordinator.ApplySoftSeparationMove(_agent, transform, 1.9f, 2.3f, dt);
             Vector3 toTarget = target.position - transform.position;
             toTarget.y = 0f;
@@ -169,22 +173,18 @@ namespace ScrapCircuit.Enemies
 
             switch (_state)
             {
-                case State.Chasing:
-                    UpdateChasing(dt, toTarget, distance);
-                    break;
-
-                case State.Windup:
-                    UpdateWindup(dt, toTarget, distance);
-                    break;
-
-                case State.Firing:
-                    UpdateFiring(dt, toTarget, distance);
-                    break;
-
-                case State.Cooldown:
-                    UpdateCooldown(dt, toTarget, distance);
-                    break;
+                case State.Chasing: UpdateChasing(dt, toTarget, distance); break;
+                case State.Windup: UpdateWindup(dt, toTarget, distance); break;
+                case State.Firing: UpdateFiring(dt, toTarget, distance); break;
+                case State.Cooldown: UpdateCooldown(dt, toTarget, distance); break;
             }
+        }
+
+        private void OnHitStunTriggered()
+        {
+            _state = State.HitStun;
+            SetFlameActive(false);
+            EnemyHitStunTracker.FreezeAgent(_agent);
         }
 
         public void SetTarget(Transform newTarget)
@@ -311,30 +311,18 @@ namespace ScrapCircuit.Enemies
 
         private void TryApplyTorchDamage(Vector3 toTarget, float distance)
         {
-            if (DamagePerSecond <= 0f || target == null || torchFlameParticles == null || !HasLineOfSightToTarget())
-            {
-                return;
-            }
+            if (DamagePerSecond <= 0f || target == null || torchFlameParticles == null || !HasLineOfSightToTarget()) return;
 
             if (_targetDamageable == null)
             {
                 CacheTargetDamageable();
-                if (_targetDamageable == null)
-                {
-                    return;
-                }
+                if (_targetDamageable == null) return;
             }
 
-            if (_targetDamageable.IsDead)
-            {
-                return;
-            }
+            if (_targetDamageable.IsDead) return;
 
             if (TorchFlameSensor.HasOverlappingFlameParticle(
-                    torchFlameParticles,
-                    _particleBuffer,
-                    target.position,
-                    particleHitRadius))
+                    torchFlameParticles, _particleBuffer, target.position, particleHitRadius))
             {
                 _targetDamageable.TakeDamage(DamagePerSecond * DamageTickInterval);
             }
@@ -377,16 +365,7 @@ namespace ScrapCircuit.Enemies
 
         private void FaceDirection(Vector3 planarDir, float dt)
         {
-            if (planarDir.sqrMagnitude < 0.0001f)
-            {
-                return;
-            }
-
-            Quaternion targetRot = Quaternion.LookRotation(planarDir.normalized, Vector3.up);
-            transform.rotation = Quaternion.Slerp(
-                transform.rotation,
-                targetRot,
-                1f - Mathf.Exp(-AimTurnSpeed * dt));
+            EnemyTargetingUtility.FaceDirection(transform, planarDir, AimTurnSpeed, dt);
         }
 
         private void SetFlameActive(bool active)

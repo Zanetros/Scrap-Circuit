@@ -15,6 +15,7 @@ MonoBehaviour:
   moveSpeed: 7.2
   acceleration: 45
   deceleration: 55
+  firingMoveSpeedMultiplier: 0.5
   turnSpeed: 18
   gravity: -20
   dashSpeed: 20

@@ -11,7 +11,8 @@ namespace ScrapCircuit.Enemies
         public enum BehaviorState
         {
             Chasing,
-            RecoveryPause
+            RecoveryPause,
+            HitStun
         }
 
         [Header("Navigation")]
@@ -25,9 +26,13 @@ namespace ScrapCircuit.Enemies
         [SerializeField, Min(0.2f)] private float contactRadius = 0.95f;
         [SerializeField, Min(0.1f)] private float postContactPauseDuration = 1.25f;
 
+        [Header("Hit Stun")]
+        [SerializeField, Min(0f)] private float hitStunDuration = EnemyHitStunTracker.DefaultDuration;
+
         [Header("References")]
         [SerializeField] private Transform target;
 
+        private readonly EnemyHitStunTracker _hitStun = new EnemyHitStunTracker();
         private NavMeshAgent _agent;
         private Collider _selfCollider;
         private IDamageable _targetDamageable;
@@ -41,6 +46,14 @@ namespace ScrapCircuit.Enemies
         public float ContactDamage => contactDamage;
         public float ContactRadius => contactRadius;
         public float PostContactPauseDuration => postContactPauseDuration;
+        public float HitStunDuration => hitStunDuration;
+        public bool IsHitStunned => _hitStun.IsStunned;
+        public float HitStunTimeRemaining => _hitStun.RemainingTime;
+
+        public void SetHitStunDuration(float duration)
+        {
+            hitStunDuration = Mathf.Max(0f, duration);
+        }
 
         private void Awake()
         {
@@ -50,11 +63,7 @@ namespace ScrapCircuit.Enemies
 
             if (target == null)
             {
-                GameObject playerObj = GameObject.FindWithTag("Player");
-                if (playerObj != null)
-                {
-                    target = playerObj.transform;
-                }
+                target = PlayerLocator.Transform;
             }
 
             CacheTargetReferences();
@@ -73,6 +82,7 @@ namespace ScrapCircuit.Enemies
             }
 
             _avoidancePriority = EnemyCrowdCoordinator.Register(transform, EnemyCrowdRole.MeleeChaser, 1.35f);
+            _hitStun.Bind(GetComponent<HealthComponent>(), () => hitStunDuration, OnHitStunTriggered, transform.Find("VisualRoot"));
             ApplyAgentSettings();
             CacheTargetReferences();
             _state = BehaviorState.Chasing;
@@ -82,6 +92,7 @@ namespace ScrapCircuit.Enemies
 
         private void OnDisable()
         {
+            _hitStun.Unbind();
             EnemyCrowdCoordinator.Unregister(transform);
         }
 
@@ -111,6 +122,18 @@ namespace ScrapCircuit.Enemies
             if (_targetDamageable != null && _targetDamageable.IsDead)
             {
                 StopAgent();
+                return;
+            }
+
+            if (_hitStun.IsStunned)
+            {
+                StopAgent();
+                if (!_hitStun.Tick(deltaTime))
+                {
+                    _state = _pauseTimer > 0f ? BehaviorState.RecoveryPause : BehaviorState.Chasing;
+                    _repathTimer = 0f;
+                }
+
                 return;
             }
 
@@ -212,19 +235,15 @@ namespace ScrapCircuit.Enemies
             _agent.autoBraking = false;
         }
 
+        private void OnHitStunTriggered()
+        {
+            _state = BehaviorState.HitStun;
+            StopAgent();
+        }
+
         private void StopAgent()
         {
-            if (_agent == null || !_agent.isOnNavMesh)
-            {
-                return;
-            }
-
-            _agent.isStopped = true;
-            _agent.velocity = Vector3.zero;
-            if (_agent.hasPath)
-            {
-                _agent.ResetPath();
-            }
+            EnemyHitStunTracker.FreezeAgent(_agent);
         }
     }
 }

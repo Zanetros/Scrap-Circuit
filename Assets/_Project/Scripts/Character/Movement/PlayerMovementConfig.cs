@@ -17,6 +17,10 @@ namespace ScrapCircuit.Character
         [Min(0.1f)]
         public float deceleration = 55f;
 
+        [Tooltip("Move speed multiplier applied while actively firing (0.5 = half speed).")]
+        [Range(0f, 1f)]
+        public float firingMoveSpeedMultiplier = 0.5f;
+
         [Header("Rotation")]
         [Min(0.1f)]
         public float turnSpeed = 18f;

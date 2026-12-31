@@ -42,11 +42,7 @@ namespace ScrapCircuit.UI
 
             if (playerHealth == null)
             {
-                GameObject playerObj = GameObject.FindWithTag("Player");
-                if (playerObj != null)
-                {
-                    playerHealth = playerObj.GetComponent<HealthComponent>();
-                }
+                playerHealth = PlayerLocator.Health;
             }
 
             ResolveStageHubFallback();

@@ -110,32 +110,5 @@ namespace ScrapCircuit.Arena
 
             return count;
         }
-
-        public CircuitBusType GetDominantBus()
-        {
-            CircuitBusType best = CircuitBusType.None;
-            int bestCount = 0;
-            int bestLastIndex = -1;
-
-            CircuitBusType[] buses = CircuitBusInfo.Routable;
-            for (int i = 0; i < buses.Length; i++)
-            {
-                int count = CountRouted(buses[i]);
-                if (count == 0)
-                {
-                    continue;
-                }
-
-                int lastIndex = _routedHistory.LastIndexOf(buses[i]);
-                if (count > bestCount || (count == bestCount && lastIndex > bestLastIndex))
-                {
-                    best = buses[i];
-                    bestCount = count;
-                    bestLastIndex = lastIndex;
-                }
-            }
-
-            return best;
-        }
     }
 }

@@ -3,7 +3,6 @@ using ScrapCircuit.Combat;
 using ScrapCircuit.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.Pool;
 
 namespace ScrapCircuit.Character
 {
@@ -39,8 +38,7 @@ namespace ScrapCircuit.Character
         [SerializeField] private AudioClip basicShotClip;
         [SerializeField, Range(0f, 1f)] private float shotVolume = 0.55f;
 
-        private ObjectPool<BasicProjectile> _projectilePool;
-        private Transform _poolContainer;
+        private BasicProjectilePool _projectilePool;
         private ChassisSocketSystem _socketSystem;
         private InputAction _runtimeFallbackLeftAttack;
         private InputAction _runtimeFallbackRightAttack;
@@ -125,10 +123,6 @@ namespace ScrapCircuit.Character
             _runtimeFallbackLeftAttack?.Dispose();
             _runtimeFallbackRightAttack?.Dispose();
             _projectilePool?.Dispose();
-            if (_poolContainer != null)
-            {
-                Destroy(_poolContainer.gameObject);
-            }
         }
 
         private void Update()
@@ -206,7 +200,7 @@ namespace ScrapCircuit.Character
                 projectileRadius,
                 projectileLifetime,
                 hitMask,
-                ReleaseProjectile,
+                _projectilePool.Release,
                 despawnOffscreen: true);
 
             if (audioSource != null && basicShotClip != null)
@@ -223,61 +217,8 @@ namespace ScrapCircuit.Character
                 return;
             }
 
-            _poolContainer = new GameObject("PlayerProjectilePool").transform;
-            _projectilePool = new ObjectPool<BasicProjectile>(
-                createFunc: CreatePooledProjectile,
-                actionOnGet: null,
-                actionOnRelease: OnReleaseProjectile,
-                actionOnDestroy: OnDestroyProjectile,
-                collectionCheck: false,
-                defaultCapacity: initialPoolSize,
-                maxSize: maxPoolSize);
-
-            BasicProjectile[] prewarm = new BasicProjectile[initialPoolSize];
-            for (int i = 0; i < initialPoolSize; i++)
-            {
-                prewarm[i] = _projectilePool.Get();
-            }
-
-            for (int i = 0; i < initialPoolSize; i++)
-            {
-                _projectilePool.Release(prewarm[i]);
-            }
-        }
-
-        private BasicProjectile CreatePooledProjectile()
-        {
-            BasicProjectile instance = Instantiate(projectilePrefab, _poolContainer);
-            instance.gameObject.SetActive(false);
-            return instance;
-        }
-
-        private void ReleaseProjectile(BasicProjectile projectile)
-        {
-            if (_projectilePool != null)
-            {
-                _projectilePool.Release(projectile);
-            }
-            else if (projectile != null)
-            {
-                projectile.gameObject.SetActive(false);
-            }
-        }
-
-        private static void OnReleaseProjectile(BasicProjectile projectile)
-        {
-            if (projectile != null)
-            {
-                projectile.gameObject.SetActive(false);
-            }
-        }
-
-        private static void OnDestroyProjectile(BasicProjectile projectile)
-        {
-            if (projectile != null)
-            {
-                Destroy(projectile.gameObject);
-            }
+            _projectilePool = new BasicProjectilePool(projectilePrefab, "PlayerProjectilePool", initialPoolSize, maxPoolSize);
+            _projectilePool.Prewarm(initialPoolSize);
         }
 
         private bool IsLeftAttackActive()

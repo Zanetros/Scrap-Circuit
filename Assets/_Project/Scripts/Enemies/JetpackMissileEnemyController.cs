@@ -38,11 +38,15 @@ namespace ScrapCircuit.Enemies
         [SerializeField, Min(0.05f)] private float missileHitRadius = 0.28f;
         [SerializeField] private LayerMask missileHitMask = ~0;
 
+        [Header("Hit Stun")]
+        [SerializeField, Min(0f)] private float hitStunDuration = EnemyHitStunTracker.DefaultDuration;
+
         [Header("References")]
         [SerializeField] private Transform target;
         [SerializeField] private Transform muzzlePoint;
         [SerializeField] private HomingMissileProjectile missilePrefab;
 
+        private readonly EnemyHitStunTracker _hitStun = new EnemyHitStunTracker();
         private NavMeshAgent _agent;
         private Camera _cachedCamera;
         private IDamageable _targetDamageable;
@@ -55,6 +59,12 @@ namespace ScrapCircuit.Enemies
         private int _avoidancePriority = 70;
         private float _hoverPhaseOffset;
 
+        public bool IsHitStunned => _hitStun.IsStunned;
+        public float HitStunTimeRemaining => _hitStun.RemainingTime;
+        public float HitStunDuration => hitStunDuration;
+
+        public void SetHitStunDuration(float duration) => hitStunDuration = Mathf.Max(0f, duration);
+
         private void Awake()
         {
             _agent = GetComponent<NavMeshAgent>();
@@ -64,11 +74,7 @@ namespace ScrapCircuit.Enemies
 
             if (target == null)
             {
-                GameObject playerObj = GameObject.FindWithTag("Player");
-                if (playerObj != null)
-                {
-                    target = playerObj.transform;
-                }
+                target = PlayerLocator.Transform;
             }
 
             CacheTargetDamageable();
@@ -89,6 +95,8 @@ namespace ScrapCircuit.Enemies
             }
 
             _avoidancePriority = EnemyCrowdCoordinator.Register(transform, EnemyCrowdRole.Artillery, 2.3f);
+            Transform stunVisual = visualRoot != null ? visualRoot : transform.Find("VisualRoot");
+            _hitStun.Bind(GetComponent<HealthComponent>(), () => hitStunDuration, OnHitStunTriggered, stunVisual);
             ApplyAgentSettings();
             _repathTimer = 0f;
             _fireTimer = fireCooldown * 0.55f;
@@ -97,6 +105,7 @@ namespace ScrapCircuit.Enemies
 
         private void OnDisable()
         {
+            _hitStun.Unbind();
             EnemyCrowdCoordinator.Unregister(transform);
             SetThrustersPlaying(false);
         }
@@ -128,29 +137,32 @@ namespace ScrapCircuit.Enemies
 
         private void Update()
         {
-            UpdateHoverVisual();
+            Tick(Time.deltaTime);
+        }
 
-            if (target == null || _agent == null || !_agent.isOnNavMesh)
+        public void Tick(float dt)
+        {
+            if (dt <= 0f) return;
+
+            if (_hitStun.IsStunned)
             {
+                StopAgent();
+                if (!_hitStun.Tick(dt)) _repathTimer = 0f;
                 return;
             }
 
-            if (_targetDamageable == null)
-            {
-                CacheTargetDamageable();
-            }
+            UpdateHoverVisual();
 
+            if (target == null || _agent == null || !_agent.isOnNavMesh) return;
+
+            if (_targetDamageable == null) CacheTargetDamageable();
             if (_targetDamageable != null && _targetDamageable.IsDead)
             {
                 StopAgent();
                 return;
             }
 
-            float dt = Time.deltaTime;
-            if (_fireTimer > 0f)
-            {
-                _fireTimer = Mathf.Max(0f, _fireTimer - dt);
-            }
+            if (_fireTimer > 0f) _fireTimer = Mathf.Max(0f, _fireTimer - dt);
 
             Vector3 toTarget = target.position - transform.position;
             toTarget.y = 0f;
@@ -203,14 +215,7 @@ namespace ScrapCircuit.Enemies
             {
                 StopAgent();
             }
-            if (toTarget.sqrMagnitude > 0.001f)
-            {
-                Quaternion desiredRot = Quaternion.LookRotation(toTarget.normalized, Vector3.up);
-                transform.rotation = Quaternion.Slerp(
-                    transform.rotation,
-                    desiredRot,
-                    1f - Mathf.Exp(-aimTurnSpeed * dt));
-            }
+            EnemyTargetingUtility.FaceDirection(transform, toTarget, aimTurnSpeed, dt);
 
             if (_fireTimer <= 0f)
             {
@@ -405,18 +410,14 @@ namespace ScrapCircuit.Enemies
             _agent.obstacleAvoidanceType = ObstacleAvoidanceType.MedQualityObstacleAvoidance;
         }
 
+        private void OnHitStunTriggered()
+        {
+            StopAgent();
+        }
+
         private void StopAgent()
         {
-            if (_agent == null || !_agent.isOnNavMesh)
-            {
-                return;
-            }
-
-            _agent.isStopped = true;
-            if (_agent.hasPath)
-            {
-                _agent.ResetPath();
-            }
+            EnemyHitStunTracker.FreezeAgent(_agent);
         }
     }
 }

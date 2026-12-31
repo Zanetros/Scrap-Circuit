@@ -1,6 +1,5 @@
 using ScrapCircuit.Combat;
 using UnityEngine;
-using UnityEngine.Pool;
 
 namespace ScrapCircuit.Circuit
 {
@@ -23,8 +22,7 @@ namespace ScrapCircuit.Circuit
         [SerializeField, Min(4)] private int initialPoolSize = 12;
         [SerializeField, Min(8)] private int maxPoolSize = 48;
 
-        private ObjectPool<BasicProjectile> _pool;
-        private Transform _poolContainer;
+        private BasicProjectilePool _pool;
         private float _cooldownTimer;
 
         public override void Initialize(ModuleDefinition definition, Transform ownerRoot, LayerMask hitMask)
@@ -81,7 +79,7 @@ namespace ScrapCircuit.Circuit
                 projectileRadius,
                 projectileLifetime,
                 HitMask,
-                ReleaseProjectile,
+                _pool.Release,
                 despawnOffscreen: true);
 
             if (audioSource != null && rivetShotClip != null)
@@ -108,26 +106,8 @@ namespace ScrapCircuit.Circuit
                 return;
             }
 
-            _poolContainer = new GameObject("RivetModuleProjectilePool").transform;
-            _pool = new ObjectPool<BasicProjectile>(
-                createFunc: CreateProjectile,
-                actionOnGet: null,
-                actionOnRelease: OnRelease,
-                actionOnDestroy: OnDestroyProjectile,
-                collectionCheck: false,
-                defaultCapacity: initialPoolSize,
-                maxSize: maxPoolSize);
-
-            BasicProjectile[] prewarm = new BasicProjectile[initialPoolSize];
-            for (int i = 0; i < initialPoolSize; i++)
-            {
-                prewarm[i] = _pool.Get();
-            }
-
-            for (int i = 0; i < initialPoolSize; i++)
-            {
-                _pool.Release(prewarm[i]);
-            }
+            _pool = new BasicProjectilePool(projectilePrefab, "RivetModuleProjectilePool", initialPoolSize, maxPoolSize);
+            _pool.Prewarm(initialPoolSize);
         }
 
         private void CleanupPool()
@@ -136,47 +116,6 @@ namespace ScrapCircuit.Circuit
             {
                 _pool.Dispose();
                 _pool = null;
-            }
-
-            if (_poolContainer != null)
-            {
-                Destroy(_poolContainer.gameObject);
-                _poolContainer = null;
-            }
-        }
-
-        private BasicProjectile CreateProjectile()
-        {
-            BasicProjectile p = Instantiate(projectilePrefab, _poolContainer);
-            p.gameObject.SetActive(false);
-            return p;
-        }
-
-        private void ReleaseProjectile(BasicProjectile p)
-        {
-            if (_pool != null)
-            {
-                _pool.Release(p);
-            }
-            else if (p != null)
-            {
-                p.gameObject.SetActive(false);
-            }
-        }
-
-        private static void OnRelease(BasicProjectile p)
-        {
-            if (p != null)
-            {
-                p.gameObject.SetActive(false);
-            }
-        }
-
-        private static void OnDestroyProjectile(BasicProjectile p)
-        {
-            if (p != null)
-            {
-                Destroy(p.gameObject);
             }
         }
     }

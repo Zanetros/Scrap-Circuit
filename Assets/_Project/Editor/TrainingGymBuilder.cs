@@ -27,7 +27,6 @@ namespace ScrapCircuit.EditorTools
         private const string GymReturnGateName = "Gate_Return_MainHub";
         private const string TrainingRootName = "TrainingGymSetup";
 
-        [MenuItem("Tools/Scrap Circuit/Setup Training Gym & Hub Gate")]
         [MenuItem("Scrap Circuit/Setup Training Gym & Hub Gate")]
         public static void SetupTrainingGymAndHubGate()
         {
