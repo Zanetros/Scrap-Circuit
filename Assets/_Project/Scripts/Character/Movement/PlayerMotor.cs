@@ -14,6 +14,7 @@ namespace ScrapCircuit.Character
         [SerializeField] private IsometricCameraRig cameraRig;
         [SerializeField] private PlayerAimController aimController;
         [SerializeField] private Transform visualRoot;
+        [SerializeField] private bool alignControllerCenterToGround = true;
 
         [Header("Input (New Input System)")]
         [Tooltip("Assign Player/Move from InputSystem_Actions, or leave empty for built-in WASD/Arrows/Gamepad fallback.")]
@@ -63,6 +64,7 @@ namespace ScrapCircuit.Character
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
+            AlignControllerCenterToGround();
             _massProvider = GetComponent<IMassProvider>();
             _moveSpeedModifierProvider = GetComponent<IMoveSpeedModifierProvider>();
             _dashModifierProvider = GetComponent<IDashModifierProvider>();
@@ -362,6 +364,23 @@ namespace ScrapCircuit.Character
 
             Vector3 fallback = new Vector3(moveInput.x, 0f, moveInput.y);
             return fallback.sqrMagnitude > 1f ? fallback.normalized : fallback;
+        }
+
+        public static float ComputeGroundedControllerCenterY(float height, float skinWidth)
+        {
+            return Mathf.Max(0f, height) * 0.5f + Mathf.Max(0f, skinWidth);
+        }
+
+        private void AlignControllerCenterToGround()
+        {
+            if (!alignControllerCenterToGround || _controller == null)
+            {
+                return;
+            }
+
+            Vector3 center = _controller.center;
+            center.y = ComputeGroundedControllerCenterY(_controller.height, _controller.skinWidth);
+            _controller.center = center;
         }
 
         private void EnsureFallbackMoveAction()

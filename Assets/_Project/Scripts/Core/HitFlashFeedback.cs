@@ -16,7 +16,7 @@ namespace ScrapCircuit.Core
         [SerializeField, Min(0.02f)] private float flashDuration = 0.1f;
 
         private HealthComponent _health;
-        private MeshRenderer[] _renderers;
+        private Renderer[] _renderers;
         private MaterialPropertyBlock _propertyBlock;
         private float _flashTimer;
         private bool _isFlashing;
@@ -28,7 +28,7 @@ namespace ScrapCircuit.Core
 
             Transform root = visualRoot != null ? visualRoot : transform.Find("VisualRoot");
             if (root == null) root = transform;
-            _renderers = root.GetComponentsInChildren<MeshRenderer>(true);
+            _renderers = root.GetComponentsInChildren<Renderer>(true);
         }
 
         private void OnEnable()
