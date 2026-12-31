@@ -26,6 +26,10 @@ namespace ScrapCircuit.Circuit
         [Header("Re-Prompt Cooldown (if declined)")]
         [SerializeField, Min(0.1f)] private float declineCooldown = 1.25f;
 
+        [Header("Training / Infinite Reuse")]
+        [SerializeField] private bool infiniteReusable = false;
+        [SerializeField, Min(0.1f)] private float reuseCooldown = 0.45f;
+
         private Vector3 _anchorPosition;
         private float _phaseOffset;
         private float _declineCooldownTimer;
@@ -36,6 +40,12 @@ namespace ScrapCircuit.Circuit
         public ModuleDefinition Definition => moduleDefinition;
         public bool IsCollected => _collected;
         public bool IsPlayerInRange => _overlappingSockets != null;
+        public bool IsInfiniteReusable => infiniteReusable;
+
+        public void SetInfiniteReusable(bool value)
+        {
+            infiniteReusable = value;
+        }
 
         private void Awake()
         {
@@ -169,6 +179,12 @@ namespace ScrapCircuit.Circuit
 
         public void Consume()
         {
+            if (infiniteReusable)
+            {
+                _declineCooldownTimer = reuseCooldown;
+                return;
+            }
+
             _collected = true;
             _overlappingSockets = null;
             gameObject.SetActive(false);

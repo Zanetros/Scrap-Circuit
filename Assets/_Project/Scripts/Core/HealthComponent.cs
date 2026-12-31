@@ -9,6 +9,7 @@ namespace ScrapCircuit.Core
         [Header("Health")]
         [SerializeField, Min(1f)] private float baseMaxHealth = 100f;
         [SerializeField, Min(0f)] private float bonusMaxHealth = 0f;
+        [SerializeField] private bool neverDie = false;
 
         private float _currentHealth;
         private bool _isDead;
@@ -23,6 +24,16 @@ namespace ScrapCircuit.Core
         public float CurrentHealth => _currentHealth;
         public float NormalizedHealth => MaxHealth > 0f ? _currentHealth / MaxHealth : 0f;
         public bool IsDead => _isDead;
+        public bool NeverDie => neverDie;
+
+        public void SetNeverDie(bool value)
+        {
+            neverDie = value;
+            if (neverDie && _isDead)
+            {
+                ResetHealth();
+            }
+        }
 
         private void Awake()
         {
@@ -39,6 +50,13 @@ namespace ScrapCircuit.Core
         {
             if (_isDead || amount <= 0f)
             {
+                return;
+            }
+
+            if (neverDie)
+            {
+                Damaged?.Invoke(amount);
+                HealthChanged?.Invoke(_currentHealth, MaxHealth);
                 return;
             }
 
