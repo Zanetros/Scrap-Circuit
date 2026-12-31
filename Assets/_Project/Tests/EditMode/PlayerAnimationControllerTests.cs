@@ -75,5 +75,68 @@ namespace ScrapCircuit.Tests.EditMode
             Vector2 idle = PlayerAnimationController.ComputeLocalMoveVector(new Vector3(0.05f, 0f, 0.05f), Vector3.right, 7.5f, 0.2f);
             Assert.AreEqual(Vector2.zero, idle);
         }
+
+        [Test]
+        public void ComputeLocalMoveVector_AboveStrideReferenceSpeed_ClampsToUnitCircle()
+        {
+            Vector2 run = PlayerAnimationController.ComputeLocalMoveVector(Vector3.forward * 7.2f, Vector3.forward, 4.2f, 0.2f);
+            Assert.AreEqual(0f, run.x, 0.001f);
+            Assert.AreEqual(1f, run.y, 0.001f);
+        }
+
+        [Test]
+        public void ComputeAnimationPlaybackSpeed_MatchesStrideAndRespectsBounds()
+        {
+            Assert.AreEqual(1f, PlayerAnimationController.ComputeAnimationPlaybackSpeed(0f, 4.2f, 0.2f, 0.75f, 2.25f), 0.001f);
+            Assert.AreEqual(1f, PlayerAnimationController.ComputeAnimationPlaybackSpeed(2.1f, 4.2f, 0.2f, 0.75f, 2.25f), 0.001f);
+            Assert.AreEqual(1f, PlayerAnimationController.ComputeAnimationPlaybackSpeed(4.2f, 4.2f, 0.2f, 0.75f, 2.25f), 0.001f);
+            Assert.AreEqual(7.2f / 4.2f, PlayerAnimationController.ComputeAnimationPlaybackSpeed(7.2f, 4.2f, 0.2f, 0.75f, 2.25f), 0.001f);
+            Assert.AreEqual(2.25f, PlayerAnimationController.ComputeAnimationPlaybackSpeed(20f, 4.2f, 0.2f, 0.75f, 2.25f), 0.001f);
+        }
+
+        [Test]
+        public void UpdateTurnInPlaceState_KeepsFeetPlantedInsideThreshold_ThenStepsWhenExceeded()
+        {
+            PlayerAnimationController.UpdateTurnInPlaceState(
+                0f, 30f, false, false, 42f, 5f, 240f, 540f, 6.5f, 16f, 0.02f,
+                out float yawSmall, out bool turningSmall, out float velSmall);
+
+            Assert.AreEqual(0f, yawSmall, 0.001f);
+            Assert.IsFalse(turningSmall);
+            Assert.AreEqual(0f, velSmall, 0.001f);
+
+            PlayerAnimationController.UpdateTurnInPlaceState(
+                0f, 60f, false, false, 42f, 5f, 240f, 540f, 6.5f, 16f, 0.05f,
+                out float yawTurn, out bool turningLarge, out float velTurn);
+
+            Assert.IsTrue(turningLarge);
+            Assert.Greater(yawTurn, 0f);
+            Assert.Greater(velTurn, 0f);
+
+            PlayerAnimationController.UpdateTurnInPlaceState(
+                57f, 60f, false, true, 42f, 5f, 240f, 540f, 6.5f, 16f, 0.05f,
+                out float yawStop, out bool turningStop, out float _);
+
+            Assert.IsFalse(turningStop);
+            Assert.AreEqual(57f, yawStop, 0.001f);
+        }
+
+        [Test]
+        public void ComputeTurnInPlaceMoveVector_AndUpperBodyTwist_MatchTurnDirection()
+        {
+            Vector2 rightStep = PlayerAnimationController.ComputeTurnInPlaceMoveVector(260f, 260f, 0.85f);
+            Assert.AreEqual(0.85f, rightStep.x, 0.001f);
+            Assert.Less(rightStep.y, 0f);
+
+            Vector2 leftStep = PlayerAnimationController.ComputeTurnInPlaceMoveVector(-260f, 260f, 0.85f);
+            Assert.AreEqual(-0.85f, leftStep.x, 0.001f);
+
+            Assert.AreEqual(35f, PlayerAnimationController.ComputeUpperBodyAimTwist(0f, 35f, 65f), 0.001f);
+            Assert.AreEqual(-65f, PlayerAnimationController.ComputeUpperBodyAimTwist(0f, -120f, 65f), 0.001f);
+
+            Assert.AreEqual(0f, PlayerAnimationController.ComputeTurnInPlaceBlend(0f, 260f), 0.001f);
+            Assert.AreEqual(1f, PlayerAnimationController.ComputeTurnInPlaceBlend(300f, 260f), 0.001f);
+            Assert.AreEqual(-0.5f, PlayerAnimationController.ComputeTurnInPlaceBlend(-130f, 260f), 0.001f);
+        }
     }
 }

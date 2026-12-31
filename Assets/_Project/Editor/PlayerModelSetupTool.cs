@@ -205,9 +205,18 @@ namespace ScrapCircuit.Editor
             controller.AddParameter("IsMoving", AnimatorControllerParameterType.Bool);
             controller.AddParameter("MoveX", AnimatorControllerParameterType.Float);
             controller.AddParameter("MoveZ", AnimatorControllerParameterType.Float);
+            controller.AddParameter(new AnimatorControllerParameter
+            {
+                name = "AnimSpeed",
+                type = AnimatorControllerParameterType.Float,
+                defaultFloat = 1f
+            });
 
             AnimatorStateMachine rootSm = controller.layers[0].stateMachine;
             AnimatorState locomotionState = controller.CreateBlendTreeInController("Locomotion", out BlendTree blendTree, 0);
+            locomotionState.iKOnFeet = true;
+            locomotionState.speedParameterActive = true;
+            locomotionState.speedParameter = "AnimSpeed";
             rootSm.defaultState = locomotionState;
 
             blendTree.name = "AimRelativeLocomotion";
@@ -221,6 +230,8 @@ namespace ScrapCircuit.Editor
             blendTree.AddChild(backwardClip, new Vector2(0f, -1f));
             blendTree.AddChild(leftClip, new Vector2(-1f, 0f));
             blendTree.AddChild(rightClip, new Vector2(1f, 0f));
+
+            PlayerTurnAnimGenerator.AttachTurnInPlaceToController(controller, idleClip);
 
             EditorUtility.SetDirty(blendTree);
             EditorUtility.SetDirty(controller);

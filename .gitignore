@@ -116,3 +116,6 @@ InitTestScene*.unity*
 
 # Local concept art
 /[Cc]oncepts/
+
+# Local Unity Recorder captures
+/[Rr]ecordings/
