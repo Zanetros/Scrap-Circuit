@@ -4989,7 +4989,7 @@ NavMeshAgent:
   m_Radius: 0.55
   m_Speed: 6.4
   m_Acceleration: 18
-  avoidancePriority: 50
+  avoidancePriority: 40
   m_AngularSpeed: 360
   m_StoppingDistance: 2.5
   m_AutoTraverseOffMeshLink: 1
@@ -4998,7 +4998,7 @@ NavMeshAgent:
   m_Height: 1.8
   m_BaseOffset: 0
   m_WalkableMask: 4294967295
-  m_ObstacleAvoidanceType: 4
+  m_ObstacleAvoidanceType: 2
 --- !u!114 &3251138316560582653
 MonoBehaviour:
   m_ObjectHideFlags: 0
