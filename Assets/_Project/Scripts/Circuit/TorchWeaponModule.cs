@@ -5,6 +5,7 @@ using UnityEngine;
 namespace ScrapCircuit.Circuit
 {
     [DisallowMultipleComponent]
+    [DefaultExecutionOrder(30)]
     public sealed class TorchWeaponModule : WeaponModuleBase
     {
         [Header("References")]
@@ -18,23 +19,42 @@ namespace ScrapCircuit.Circuit
         [SerializeField, Range(5f, 45f)] private float flameConeHalfAngle = 16f;
         [SerializeField, Min(0.05f)] private float flameBeamRadius = 0.35f;
 
+        [Header("Emitter Alignment")]
+        [SerializeField, Range(0f, 0.99f)] private float ignitionAlignmentDot = 0.65f;
+        [SerializeField, Min(0f)] private float maxIgnitionDelay = 0.08f;
+
         private readonly Collider[] _overlapBuffer = new Collider[16];
         private readonly RaycastHit[] _losBuffer = new RaycastHit[8];
         private readonly HashSet<int> _hitTargetIds = new HashSet<int>(16);
 
+        private Transform _nozzleAnchor;
+        private GameObject _detachedFlameVfxObject;
+        private Vector3 _lastFlatAimDirection = Vector3.forward;
         private float _tickTimer;
+        private float _ignitionWaitTimer;
+        private bool _isTriggerActive;
         private bool _wasFiring;
+
+        public Transform FlameEmitterTransform => flameParticles != null ? flameParticles.transform : null;
+        public Transform NozzleAnchor => _nozzleAnchor;
 
         public override void Initialize(ModuleDefinition definition, Transform ownerRoot, LayerMask hitMask)
         {
             base.Initialize(definition, ownerRoot, hitMask);
+            EnsureDetachedFlameEmitter(ownerRoot);
+            _lastFlatAimDirection = ResolveFlatAimDirection(ownerRoot != null ? ownerRoot.forward : transform.forward);
+            SyncFlameEmitterTransform(useAimRotation: false);
             SetFlameActive(false);
         }
 
         public override void TickWeapon(bool isTriggerHeld, Vector3 aimDirection, Vector3 aimWorldPoint, float deltaTime)
         {
+            _lastFlatAimDirection = ResolveFlatAimDirection(aimDirection);
+
             if (!isTriggerHeld)
             {
+                _isTriggerActive = false;
+                _ignitionWaitTimer = 0f;
                 if (_wasFiring)
                 {
                     _wasFiring = false;
@@ -43,8 +63,21 @@ namespace ScrapCircuit.Circuit
                 return;
             }
 
+            _isTriggerActive = true;
+            if (flameParticles != null)
+            {
+                flameParticles.transform.rotation = Quaternion.LookRotation(_lastFlatAimDirection, Vector3.up);
+            }
+
             if (!_wasFiring)
             {
+                _ignitionWaitTimer += Mathf.Max(0f, deltaTime);
+                if (!IsBarrelAlignedForIgnition(_lastFlatAimDirection) && _ignitionWaitTimer < maxIgnitionDelay)
+                {
+                    return;
+                }
+
+                SyncFlameEmitterTransform(useAimRotation: true);
                 _wasFiring = true;
                 _tickTimer = 0.1f;
                 SetFlameActive(true);
@@ -54,20 +87,124 @@ namespace ScrapCircuit.Circuit
             if (_tickTimer <= 0f)
             {
                 _tickTimer = damageTickInterval;
-                ApplyFlameDamage(aimDirection);
+                ApplyFlameDamage(_lastFlatAimDirection);
             }
+        }
+
+        private void LateUpdate()
+        {
+            SyncFlameEmitterTransform(useAimRotation: _isTriggerActive || _wasFiring);
         }
 
         public override void OnDetached()
         {
+            _isTriggerActive = false;
+            _ignitionWaitTimer = 0f;
             _wasFiring = false;
             SetFlameActive(false);
         }
 
         private void OnDisable()
         {
+            _isTriggerActive = false;
+            _ignitionWaitTimer = 0f;
             _wasFiring = false;
             SetFlameActive(false);
+        }
+
+        private void OnDestroy()
+        {
+            if (_detachedFlameVfxObject == null)
+            {
+                return;
+            }
+
+            if (Application.isPlaying)
+            {
+                Destroy(_detachedFlameVfxObject);
+            }
+            else
+            {
+                DestroyImmediate(_detachedFlameVfxObject);
+            }
+
+            _detachedFlameVfxObject = null;
+        }
+
+        public void SyncFlameEmitterTransform(bool useAimRotation)
+        {
+            if (flameParticles == null)
+            {
+                return;
+            }
+
+            Transform anchor = _nozzleAnchor != null ? _nozzleAnchor : transform;
+            flameParticles.transform.position = anchor.position;
+
+            if (useAimRotation && _lastFlatAimDirection.sqrMagnitude > 0.0001f)
+            {
+                flameParticles.transform.rotation = Quaternion.LookRotation(_lastFlatAimDirection, Vector3.up);
+            }
+            else
+            {
+                flameParticles.transform.rotation = anchor.rotation;
+            }
+        }
+
+        private void EnsureDetachedFlameEmitter(Transform ownerRoot)
+        {
+            if (flameParticles == null)
+            {
+                return;
+            }
+
+            Transform emitterTf = flameParticles.transform;
+            if (_nozzleAnchor == null)
+            {
+                GameObject anchorGo = new GameObject("TorchNozzleAnchor");
+                _nozzleAnchor = anchorGo.transform;
+                _nozzleAnchor.SetParent(transform, false);
+                if (emitterTf.parent == transform)
+                {
+                    _nozzleAnchor.localPosition = emitterTf.localPosition;
+                    _nozzleAnchor.localRotation = emitterTf.localRotation;
+                }
+                else
+                {
+                    _nozzleAnchor.position = emitterTf.position;
+                    _nozzleAnchor.rotation = emitterTf.rotation;
+                }
+            }
+
+            if (ownerRoot != null && emitterTf.parent != ownerRoot)
+            {
+                emitterTf.SetParent(ownerRoot, true);
+                emitterTf.localScale = Vector3.one;
+                _detachedFlameVfxObject = emitterTf.gameObject;
+            }
+        }
+
+        private bool IsBarrelAlignedForIgnition(Vector3 flatAimDirection)
+        {
+            Transform anchor = _nozzleAnchor != null ? _nozzleAnchor : transform;
+            return Vector3.Dot(anchor.forward, flatAimDirection) >= ignitionAlignmentDot;
+        }
+
+        private Vector3 ResolveFlatAimDirection(Vector3 aimDirection)
+        {
+            Vector3 flat = new Vector3(aimDirection.x, 0f, aimDirection.z);
+            if (flat.sqrMagnitude > 0.0001f)
+            {
+                return flat.normalized;
+            }
+
+            Vector3 fallback = new Vector3(transform.forward.x, 0f, transform.forward.z);
+            if (fallback.sqrMagnitude > 0.0001f)
+            {
+                return fallback.normalized;
+            }
+
+            return _lastFlatAimDirection.sqrMagnitude > 0.0001f ? _lastFlatAimDirection.normalized : Vector3.forward;
         }
 
         private void ApplyFlameDamage(Vector3 aimDirection)

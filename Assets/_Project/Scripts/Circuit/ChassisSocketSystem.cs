@@ -49,6 +49,8 @@ namespace ScrapCircuit.Circuit
         public float DashDurationMultiplier => _totalDashDurationMultiplier;
         public int EquippedWeaponCount => _equippedWeaponCount;
         public bool IsFiring { get; private set; }
+        public bool IsLeftChannelFiring { get; private set; }
+        public bool IsRightChannelFiring { get; private set; }
         public int SocketCount => _socketTransforms != null
             ? _socketTransforms.Length
             : (weaponSocketTransforms != null ? weaponSocketTransforms.Length : 0);
@@ -83,54 +85,28 @@ namespace ScrapCircuit.Circuit
 
             InitializeSocketTransforms();
             _equippedModules = new WeaponModuleBase[_socketTransforms.Length];
+            if (!TryGetComponent<ModularChassisPartController>(out _)) gameObject.AddComponent<ModularChassisPartController>();
         }
 
         private void OnEnable()
         {
-            if (fireLeftActionReference != null && fireLeftActionReference.action != null)
-            {
-                fireLeftActionReference.action.Enable();
-            }
-            else
-            {
-                EnsureFallbackFireLeftAction();
-                _runtimeFallbackFireLeft.Enable();
-            }
+            if (fireLeftActionReference != null && fireLeftActionReference.action != null) fireLeftActionReference.action.Enable();
+            else { EnsureFallbackFireLeftAction(); _runtimeFallbackFireLeft.Enable(); }
 
-            if (fireRightActionReference != null && fireRightActionReference.action != null)
-            {
-                fireRightActionReference.action.Enable();
-            }
-            else
-            {
-                EnsureFallbackFireRightAction();
-                _runtimeFallbackFireRight.Enable();
-            }
+            if (fireRightActionReference != null && fireRightActionReference.action != null) fireRightActionReference.action.Enable();
+            else { EnsureFallbackFireRightAction(); _runtimeFallbackFireRight.Enable(); }
         }
 
         private void OnDisable()
         {
-            if (fireLeftActionReference != null && fireLeftActionReference.action != null)
-            {
-                fireLeftActionReference.action.Disable();
-            }
-
-            if (_runtimeFallbackFireLeft != null)
-            {
-                _runtimeFallbackFireLeft.Disable();
-            }
-
-            if (fireRightActionReference != null && fireRightActionReference.action != null)
-            {
-                fireRightActionReference.action.Disable();
-            }
-
-            if (_runtimeFallbackFireRight != null)
-            {
-                _runtimeFallbackFireRight.Disable();
-            }
+            if (fireLeftActionReference != null && fireLeftActionReference.action != null) fireLeftActionReference.action.Disable();
+            _runtimeFallbackFireLeft?.Disable();
+            if (fireRightActionReference != null && fireRightActionReference.action != null) fireRightActionReference.action.Disable();
+            _runtimeFallbackFireRight?.Disable();
 
             IsFiring = false;
+            IsLeftChannelFiring = false;
+            IsRightChannelFiring = false;
             if (_equippedModules != null)
             {
                 for (int i = 0; i < _equippedModules.Length; i++)
@@ -144,7 +120,13 @@ namespace ScrapCircuit.Circuit
 
         private void Update()
         {
-            if (Time.timeScale <= 0f || _equippedModules == null || _equippedModules.Length == 0) { IsFiring = false; return; }
+            if (Time.timeScale <= 0f || _equippedModules == null || _equippedModules.Length == 0)
+            {
+                IsFiring = false;
+                IsLeftChannelFiring = false;
+                IsRightChannelFiring = false;
+                return;
+            }
 
             bool isLeftTriggerHeld = !PlayerControlGate.IsFireSuppressed && !HubSceneRules.IsMainHubScene(gameObject.scene.name) && IsFireLeftPressed();
             bool isRightTriggerHeld = !PlayerControlGate.IsFireSuppressed && !HubSceneRules.IsMainHubScene(gameObject.scene.name) && IsFireRightPressed();
@@ -155,7 +137,8 @@ namespace ScrapCircuit.Circuit
                 ? _aimProvider.AimWorldPoint
                 : transform.position + aimDir * 8f;
             float dt = Time.deltaTime;
-            bool anyWeaponFiring = false;
+            bool leftFiring = false;
+            bool rightFiring = false;
 
             for (int i = 0; i < _equippedModules.Length; i++)
             {
@@ -164,11 +147,18 @@ namespace ScrapCircuit.Circuit
                 {
                     SocketFireChannel channel = GetSocketFireChannel(i);
                     bool activeFire = channel == SocketFireChannel.Left ? isLeftTriggerHeld : (channel == SocketFireChannel.Right && isRightTriggerHeld);
-                    if (activeFire) anyWeaponFiring = true;
+                    if (activeFire)
+                    {
+                        if (channel == SocketFireChannel.Left) leftFiring = true;
+                        else if (channel == SocketFireChannel.Right) rightFiring = true;
+                    }
                     module.TickWeapon(channel == SocketFireChannel.Passive || activeFire, aimDir, aimWorldPoint, dt);
                 }
             }
-            IsFiring = anyWeaponFiring;
+
+            IsLeftChannelFiring = leftFiring;
+            IsRightChannelFiring = rightFiring;
+            IsFiring = leftFiring || rightFiring;
         }
 
         public static ChassisSocketType ResolveSocketType(string socketTransformName, int socketIndex)
@@ -205,13 +195,33 @@ namespace ScrapCircuit.Circuit
 
         public ModuleDefinition GetEquippedDefinition(int socketIndex)
         {
-            if (_equippedModules == null || socketIndex < 0 || socketIndex >= _equippedModules.Length)
-            {
-                return null;
-            }
-
-            WeaponModuleBase mod = _equippedModules[socketIndex];
+            WeaponModuleBase mod = GetEquippedModule(socketIndex);
             return mod != null ? mod.Definition : null;
+        }
+
+        public WeaponModuleBase GetEquippedModule(int socketIndex)
+        {
+            if (_equippedModules == null || socketIndex < 0 || socketIndex >= _equippedModules.Length) return null;
+            return _equippedModules[socketIndex];
+        }
+
+        public bool SetSocketTransformOverride(ChassisSocketType socketType, Transform newSocket)
+        {
+            if (newSocket == null || _socketTransforms == null) return false;
+            for (int i = 0; i < _socketTransforms.Length; i++)
+            {
+                if (GetSocketType(i) != socketType) continue;
+                _socketTransforms[i] = newSocket;
+                if (_equippedModules != null && i < _equippedModules.Length && _equippedModules[i] != null)
+                {
+                    Transform modTf = _equippedModules[i].transform;
+                    modTf.SetParent(newSocket, false);
+                    modTf.localPosition = Vector3.zero;
+                    modTf.localRotation = Quaternion.identity;
+                }
+                return true;
+            }
+            return false;
         }
 
         public string GetSocketDisplayName(int socketIndex)
@@ -401,33 +411,19 @@ namespace ScrapCircuit.Circuit
             _totalDashDurationMultiplier = dashDurMult;
         }
 
-        private bool IsFireLeftPressed()
-        {
-            if (fireLeftActionReference != null && fireLeftActionReference.action != null)
-            {
-                return fireLeftActionReference.action.IsPressed();
-            }
+        private bool IsFireLeftPressed() =>
+            (fireLeftActionReference != null && fireLeftActionReference.action != null)
+                ? fireLeftActionReference.action.IsPressed()
+                : (_runtimeFallbackFireLeft != null && _runtimeFallbackFireLeft.IsPressed());
 
-            return _runtimeFallbackFireLeft != null && _runtimeFallbackFireLeft.IsPressed();
-        }
-
-        private bool IsFireRightPressed()
-        {
-            if (fireRightActionReference != null && fireRightActionReference.action != null)
-            {
-                return fireRightActionReference.action.IsPressed();
-            }
-
-            return _runtimeFallbackFireRight != null && _runtimeFallbackFireRight.IsPressed();
-        }
+        private bool IsFireRightPressed() =>
+            (fireRightActionReference != null && fireRightActionReference.action != null)
+                ? fireRightActionReference.action.IsPressed()
+                : (_runtimeFallbackFireRight != null && _runtimeFallbackFireRight.IsPressed());
 
         private void EnsureFallbackFireLeftAction()
         {
-            if (_runtimeFallbackFireLeft != null)
-            {
-                return;
-            }
-
+            if (_runtimeFallbackFireLeft != null) return;
             _runtimeFallbackFireLeft = new InputAction("FireLeftModule", InputActionType.Button);
             _runtimeFallbackFireLeft.AddBinding("<Mouse>/leftButton");
             _runtimeFallbackFireLeft.AddBinding("<Gamepad>/leftShoulder");
@@ -435,11 +431,7 @@ namespace ScrapCircuit.Circuit
 
         private void EnsureFallbackFireRightAction()
         {
-            if (_runtimeFallbackFireRight != null)
-            {
-                return;
-            }
-
+            if (_runtimeFallbackFireRight != null) return;
             _runtimeFallbackFireRight = new InputAction("FireRightModule", InputActionType.Button);
             _runtimeFallbackFireRight.AddBinding("<Mouse>/rightButton");
             _runtimeFallbackFireRight.AddBinding("<Gamepad>/rightShoulder");

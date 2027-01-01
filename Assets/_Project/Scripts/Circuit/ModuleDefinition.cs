@@ -60,6 +60,9 @@ namespace ScrapCircuit.Circuit
         public WeaponModuleBase equippedPrefab;
         public ModulePickup pickupPrefab;
 
+        [Header("Modular Body Visibility")]
+        public bool keepDefaultSocketPartVisible;
+
         public string GetRangeDisplayName()
         {
             switch (rangeCategory)

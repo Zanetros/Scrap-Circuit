@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using ScrapCircuit.Character;
+using ScrapCircuit.Circuit;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
@@ -305,6 +306,22 @@ namespace ScrapCircuit.Editor
             so.FindProperty("animator").objectReferenceValue = animator;
             so.FindProperty("visualRoot").objectReferenceValue = visualRoot;
             so.ApplyModifiedPropertiesWithoutUndo();
+
+            if (playerGo.TryGetComponent(out ChassisSocketSystem socketSystem))
+            {
+                ModularChassisPartController partCtrl = playerGo.GetComponent<ModularChassisPartController>() ?? playerGo.AddComponent<ModularChassisPartController>();
+                SerializedObject partSo = new SerializedObject(partCtrl);
+                partSo.FindProperty("socketSystem").objectReferenceValue = socketSystem;
+                partSo.FindProperty("visualRoot").objectReferenceValue = visualRoot;
+                partSo.ApplyModifiedPropertiesWithoutUndo();
+
+                PlayerModularArmRigController rigCtrl = playerGo.GetComponent<PlayerModularArmRigController>() ?? playerGo.AddComponent<PlayerModularArmRigController>();
+                SerializedObject rigSo = new SerializedObject(rigCtrl);
+                rigSo.FindProperty("animator").objectReferenceValue = animator;
+                rigSo.FindProperty("socketSystem").objectReferenceValue = socketSystem;
+                rigSo.FindProperty("visualRoot").objectReferenceValue = visualRoot;
+                rigSo.ApplyModifiedPropertiesWithoutUndo();
+            }
 
             EditorUtility.SetDirty(playerGo);
             Debug.Log($"[PlayerModelSetup] Applied {VisualInstanceName} (height={targetHeight:F2}u, scale={instance.transform.localScale.x:F2}) in {scene.name}.");

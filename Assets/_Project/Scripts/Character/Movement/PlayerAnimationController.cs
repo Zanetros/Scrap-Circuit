@@ -89,6 +89,7 @@ namespace ScrapCircuit.Character
             CacheHumanoidUpperBodyBones();
             CacheTurnAnimatorParameters();
             InitializeBodyYaw();
+            if (GetComponent<ScrapCircuit.Circuit.ChassisSocketSystem>() != null && !TryGetComponent<PlayerModularArmRigController>(out _)) gameObject.AddComponent<PlayerModularArmRigController>();
         }
 
         private void Update()
