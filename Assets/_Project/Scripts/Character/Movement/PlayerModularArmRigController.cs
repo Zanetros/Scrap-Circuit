@@ -12,6 +12,7 @@ namespace ScrapCircuit.Character
         [Header("References")]
         [SerializeField] private Animator animator;
         [SerializeField] private ChassisSocketSystem socketSystem;
+        [SerializeField] private PlayerMotor motor;
         [SerializeField] private Transform visualRoot;
 
         [Header("Elbow Mount Alignment")]
@@ -26,7 +27,20 @@ namespace ScrapCircuit.Character
         [SerializeField, Min(0.02f)] private float aimLowerDuration = 0.18f;
         [SerializeField, Min(0f)] private float aimHoldAfterFireSeconds = 0.35f;
         [SerializeField, Range(0.8f, 1f)] private float aimReadyThreshold = 0.98f;
+        [SerializeField, Range(15f, 85f)] private float maxFireYawFromChestDegrees = 55f;
         [SerializeField, Range(-0.35f, 0.35f)] private float upperArmAimPitchBias = -0.10f;
+
+        [Header("Ready Carry Stance (Torch)")]
+        [SerializeField, Range(-35f, 0f)] private float readyCarryPitchDegrees = -17f;
+        [SerializeField, Range(-0.6f, 0f)] private float readyUpperArmPitchBias = -0.36f;
+        [SerializeField, Min(0.02f)] private float readyCarryBlendDuration = 0.16f;
+        [SerializeField, Min(0.015f)] private float readyFireRaiseDuration = 0.045f;
+        [SerializeField, Min(0.02f)] private float readyFireLowerDuration = 0.12f;
+        [SerializeField, Min(0f)] private float readyFireHoldSeconds = 0.25f;
+        [SerializeField, Min(0.1f)] private float carryWalkReferenceSpeed = 4.2f;
+        [SerializeField, Min(1f)] private float carryWalkFrequency = 7.5f;
+        [SerializeField, Range(0f, 10f)] private float carryWalkPitchAmplitude = 3.2f;
+        [SerializeField, Range(0f, 12f)] private float carryWalkYawAmplitude = 4.5f;
 
         private IAimProvider _aimProvider;
         private Transform _leftUpperArm;
@@ -37,10 +51,13 @@ namespace ScrapCircuit.Character
         private Transform _rightHand;
         private Transform _leftElbowMount;
         private Transform _rightElbowMount;
+        private float _leftCarryProgress;
+        private float _rightCarryProgress;
         private float _leftAimProgress;
         private float _rightAimProgress;
         private float _leftAimHoldTimer;
         private float _rightAimHoldTimer;
+        private float _carryWalkPhase;
         private bool _isBound;
         private bool _isSubscribed;
 
@@ -48,6 +65,8 @@ namespace ScrapCircuit.Character
         public Transform RightElbowMount => _rightElbowMount;
         public float LeftAimProgress => _leftAimProgress;
         public float RightAimProgress => _rightAimProgress;
+        public float LeftCarryProgress => _leftCarryProgress;
+        public float RightCarryProgress => _rightCarryProgress;
 
         private void Awake()
         {
@@ -84,48 +103,63 @@ namespace ScrapCircuit.Character
             }
 
             float dt = Time.deltaTime;
+            bool leftHasReadyCarry = HasReadyCarryInSocket(ChassisSocketType.LeftArm);
+            bool rightHasReadyCarry = HasReadyCarryInSocket(ChassisSocketType.RightArm);
+            float carryStep = dt / Mathf.Max(0.01f, readyCarryBlendDuration);
+            _leftCarryProgress = Mathf.MoveTowards(_leftCarryProgress, leftHasReadyCarry ? 1f : 0f, carryStep);
+            _rightCarryProgress = Mathf.MoveTowards(_rightCarryProgress, rightHasReadyCarry ? 1f : 0f, carryStep);
 
             bool leftFiring = socketSystem.IsLeftChannelFiring && _leftElbowMount != null && _leftElbowMount.childCount > 0;
             bool rightFiring = socketSystem.IsRightChannelFiring && _rightElbowMount != null && _rightElbowMount.childCount > 0;
+            bool leftInReady = leftHasReadyCarry && _leftCarryProgress >= 0.85f;
+            bool rightInReady = rightHasReadyCarry && _rightCarryProgress >= 0.85f;
 
             _leftAimProgress = StepAimProgress(
                 _leftAimProgress,
                 leftFiring,
                 ref _leftAimHoldTimer,
                 dt,
-                aimRaiseDuration,
-                aimLowerDuration,
-                aimHoldAfterFireSeconds);
+                leftInReady ? readyFireRaiseDuration : aimRaiseDuration,
+                leftInReady ? readyFireLowerDuration : aimLowerDuration,
+                leftInReady ? readyFireHoldSeconds : aimHoldAfterFireSeconds);
 
             _rightAimProgress = StepAimProgress(
                 _rightAimProgress,
                 rightFiring,
                 ref _rightAimHoldTimer,
                 dt,
-                aimRaiseDuration,
-                aimLowerDuration,
-                aimHoldAfterFireSeconds);
+                rightInReady ? readyFireRaiseDuration : aimRaiseDuration,
+                rightInReady ? readyFireLowerDuration : aimLowerDuration,
+                rightInReady ? readyFireHoldSeconds : aimHoldAfterFireSeconds);
 
             SyncEquippedArmReadiness();
 
-            if (_leftAimProgress <= 0.001f && _rightAimProgress <= 0.001f)
+            float moveFactor = ResolveLocomotionFactor(dt);
+            if (_leftAimProgress <= 0.001f && _rightAimProgress <= 0.001f &&
+                _leftCarryProgress <= 0.001f && _rightCarryProgress <= 0.001f)
             {
                 return;
             }
 
-            Vector3 aimDir = ResolveFlatAimDirection();
-            if (_leftAimProgress > 0.001f)
-            {
-                float leftWeight = Mathf.SmoothStep(0f, 1f, _leftAimProgress);
-                ApplyArmAimPose(_leftUpperArm, _leftLowerArm, _leftElbowMount, aimDir, leftWeight);
-            }
+            Vector3 chestForward = ResolveChestForward();
+            Vector3 fireAimDir = PlayerArmRigMath.ClampFlatDirectionToCone(
+                ResolveFlatAimDirection(),
+                chestForward,
+                maxFireYawFromChestDegrees);
 
-            if (_rightAimProgress > 0.001f)
-            {
-                float rightWeight = Mathf.SmoothStep(0f, 1f, _rightAimProgress);
-                ApplyArmAimPose(_rightUpperArm, _rightLowerArm, _rightElbowMount, aimDir, rightWeight);
-            }
+            ApplyArmStance(_leftUpperArm, _leftLowerArm, _leftElbowMount, chestForward, fireAimDir, _leftCarryProgress, _leftAimProgress, moveFactor, 0f);
+            ApplyArmStance(_rightUpperArm, _rightLowerArm, _rightElbowMount, chestForward, fireAimDir, _rightCarryProgress, _rightAimProgress, moveFactor, Mathf.PI);
         }
+
+        public static Vector3 ComputeReadyCarryDirection(
+            Vector3 flatAimDir,
+            float pitchDegrees,
+            float walkPhase,
+            float moveFactor,
+            float pitchAmplitude,
+            float yawAmplitude,
+            float armPhaseOffset) =>
+            PlayerArmRigMath.ComputeReadyCarryDirection(flatAimDir, pitchDegrees, walkPhase, moveFactor, pitchAmplitude, yawAmplitude, armPhaseOffset);
 
         public static float StepAimProgress(
             float currentProgress,
@@ -134,57 +168,27 @@ namespace ScrapCircuit.Character
             float dt,
             float raiseDuration,
             float lowerDuration,
-            float holdAfterFireSeconds)
-        {
-            float safeDt = Mathf.Max(0f, dt);
-            if (isFiring)
-            {
-                holdTimer = Mathf.Max(0f, holdAfterFireSeconds);
-            }
-            else if (holdTimer > 0f)
-            {
-                holdTimer = Mathf.Max(0f, holdTimer - safeDt);
-            }
+            float holdAfterFireSeconds) =>
+            PlayerArmRigMath.StepAimProgress(currentProgress, isFiring, ref holdTimer, dt, raiseDuration, lowerDuration, holdAfterFireSeconds);
 
-            bool shouldHoldRaised = isFiring || holdTimer > 0f;
-            float duration = shouldHoldRaised
-                ? Mathf.Max(0.01f, raiseDuration)
-                : Mathf.Max(0.01f, lowerDuration);
-            float target = shouldHoldRaised ? 1f : 0f;
-            return Mathf.MoveTowards(Mathf.Clamp01(currentProgress), target, safeDt / duration);
-        }
-
-        public static bool IsAimProgressReady(float progress, float threshold)
-        {
-            return progress >= Mathf.Clamp(threshold, 0.01f, 1f);
-        }
+        public static bool IsAimProgressReady(float progress, float threshold) =>
+            PlayerArmRigMath.IsAimProgressReady(progress, threshold);
 
         private void SubscribeSocketEvents()
         {
-            if (_isSubscribed || socketSystem == null)
-            {
-                return;
-            }
-
+            if (_isSubscribed || socketSystem == null) return;
             socketSystem.ModuleEquipped += HandleModuleEquipped;
             _isSubscribed = true;
         }
 
         private void UnsubscribeSocketEvents()
         {
-            if (!_isSubscribed || socketSystem == null)
-            {
-                return;
-            }
-
+            if (!_isSubscribed || socketSystem == null) return;
             socketSystem.ModuleEquipped -= HandleModuleEquipped;
             _isSubscribed = false;
         }
 
-        private void HandleModuleEquipped(int socketIndex, ModuleDefinition definition)
-        {
-            SyncEquippedArmReadiness();
-        }
+        private void HandleModuleEquipped(int socketIndex, ModuleDefinition definition) => SyncEquippedArmReadiness();
 
         private void SyncEquippedArmReadiness()
         {
@@ -253,42 +257,23 @@ namespace ScrapCircuit.Character
             SyncEquippedArmReadiness();
         }
 
-        public static Vector3 ComputeInverseLossyScale(Vector3 lossyScale)
-        {
-            float sx = Mathf.Abs(lossyScale.x) > 0.0001f ? 1f / lossyScale.x : 1f;
-            float sy = Mathf.Abs(lossyScale.y) > 0.0001f ? 1f / lossyScale.y : 1f;
-            float sz = Mathf.Abs(lossyScale.z) > 0.0001f ? 1f / lossyScale.z : 1f;
-            return new Vector3(sx, sy, sz);
-        }
+        public static Vector3 ComputeInverseLossyScale(Vector3 lossyScale) =>
+            PlayerArmRigMath.ComputeInverseLossyScale(lossyScale);
 
-        public static Vector3 ComputeMountLocalScale(Vector3 boneLossyScale, bool mirrorX)
-        {
-            Vector3 invScale = ComputeInverseLossyScale(boneLossyScale);
-            return mirrorX ? new Vector3(-invScale.x, invScale.y, invScale.z) : invScale;
-        }
+        public static Vector3 ComputeMountLocalScale(Vector3 boneLossyScale, bool mirrorX) =>
+            PlayerArmRigMath.ComputeMountLocalScale(boneLossyScale, mirrorX);
 
         private void ResolveReferences()
         {
-            if (socketSystem == null)
-            {
-                socketSystem = GetComponent<ChassisSocketSystem>();
-            }
-
-            if (_aimProvider == null)
-            {
-                _aimProvider = GetComponent<IAimProvider>();
-            }
-
+            if (socketSystem == null) socketSystem = GetComponent<ChassisSocketSystem>();
+            if (motor == null) motor = GetComponent<PlayerMotor>();
+            if (_aimProvider == null) _aimProvider = GetComponent<IAimProvider>();
             if (visualRoot == null)
             {
                 Transform found = transform.Find("VisualRoot");
                 visualRoot = found != null ? found : transform;
             }
-
-            if (animator == null)
-            {
-                animator = GetComponentInChildren<Animator>(true);
-            }
+            if (animator == null) animator = GetComponentInChildren<Animator>(true);
         }
 
         private Transform EnsureElbowMount(Transform lowerArmBone, Transform handBone, string mountName, float rollDegrees, bool mirrorX)
@@ -324,6 +309,21 @@ namespace ScrapCircuit.Character
             return mount;
         }
 
+        private Vector3 ResolveChestForward()
+        {
+            Vector3 fallback = animator != null
+                ? animator.transform.forward
+                : (visualRoot != null ? visualRoot.forward : transform.forward);
+
+            if (_leftUpperArm != null && _rightUpperArm != null)
+            {
+                return PlayerArmRigMath.ComputeChestForward(_leftUpperArm.position, _rightUpperArm.position, fallback);
+            }
+
+            fallback.y = 0f;
+            return fallback.sqrMagnitude > 0.0001f ? fallback.normalized : transform.forward;
+        }
+
         private Vector3 ResolveFlatAimDirection()
         {
             Vector3 dir = (_aimProvider != null && _aimProvider.HasValidAim)
@@ -333,11 +333,87 @@ namespace ScrapCircuit.Character
             return dir.sqrMagnitude > 0.0001f ? dir.normalized : transform.forward;
         }
 
+        private bool HasReadyCarryInSocket(ChassisSocketType socketType)
+        {
+            if (socketSystem == null) return false;
+            int count = socketSystem.SocketCount;
+            for (int i = 0; i < count; i++)
+            {
+                if (socketSystem.GetSocketType(i) != socketType) continue;
+                WeaponModuleBase mod = socketSystem.GetEquippedModule(i);
+                return mod != null && mod.HasReadyCarryStance;
+            }
+            return false;
+        }
+
+        private float ResolveLocomotionFactor(float dt)
+        {
+            if (motor == null)
+            {
+                return 0f;
+            }
+
+            Vector3 vel = motor.PlanarVelocity;
+            vel.y = 0f;
+            float moveFactor = Mathf.Clamp01(vel.magnitude / Mathf.Max(0.1f, carryWalkReferenceSpeed));
+            if (moveFactor > 0.05f)
+            {
+                _carryWalkPhase += dt * carryWalkFrequency * (0.55f + 0.45f * moveFactor);
+                if (_carryWalkPhase > Mathf.PI * 200f)
+                {
+                    _carryWalkPhase -= Mathf.PI * 200f;
+                }
+            }
+
+            return moveFactor;
+        }
+
+        private void ApplyArmStance(
+            Transform upperArm,
+            Transform lowerArm,
+            Transform elbowMount,
+            Vector3 chestForward,
+            Vector3 fireAimDir,
+            float carryProgress,
+            float aimProgress,
+            float moveFactor,
+            float armPhaseOffset)
+        {
+            if (carryProgress <= 0.001f && aimProgress <= 0.001f)
+            {
+                return;
+            }
+
+            float carryWeight = Mathf.SmoothStep(0f, 1f, carryProgress);
+            float aimWeight = Mathf.SmoothStep(0f, 1f, aimProgress);
+            float totalWeight = Mathf.Max(carryWeight, aimWeight);
+
+            if (carryWeight > 0.001f)
+            {
+                Vector3 readyDir = ComputeReadyCarryDirection(
+                    chestForward,
+                    readyCarryPitchDegrees,
+                    _carryWalkPhase,
+                    moveFactor * (1f - aimWeight),
+                    carryWalkPitchAmplitude,
+                    carryWalkYawAmplitude,
+                    armPhaseOffset);
+                Vector3 targetBarrel = Vector3.Slerp(readyDir, fireAimDir, aimWeight).normalized;
+                float upperPitch = Mathf.Lerp(readyUpperArmPitchBias, upperArmAimPitchBias, aimWeight);
+                ApplyArmAimPose(upperArm, lowerArm, elbowMount, targetBarrel, upperPitch, totalWeight);
+            }
+            else
+            {
+                ApplyArmAimPose(upperArm, lowerArm, elbowMount, fireAimDir, upperArmAimPitchBias, aimWeight);
+            }
+        }
+
         private void ApplyArmAimPose(
             Transform upperArm,
             Transform lowerArm,
             Transform elbowMount,
-            Vector3 aimDir,
+            Vector3 targetBarrelDir,
+            float upperPitchBias,
             float weight)
         {
             if (upperArm == null || lowerArm == null || elbowMount == null)
@@ -348,7 +424,7 @@ namespace ScrapCircuit.Character
             Vector3 currentUpper = lowerArm.position - upperArm.position;
             if (currentUpper.sqrMagnitude > 1e-6f)
             {
-                Vector3 targetUpper = (aimDir + Vector3.up * upperArmAimPitchBias).normalized;
+                Vector3 targetUpper = (targetBarrelDir + Vector3.up * upperPitchBias).normalized;
                 Quaternion upperDelta = Quaternion.FromToRotation(currentUpper.normalized, targetUpper);
                 upperArm.rotation = Quaternion.Slerp(Quaternion.identity, upperDelta, weight) * upperArm.rotation;
             }
@@ -356,7 +432,7 @@ namespace ScrapCircuit.Character
             Vector3 currentBarrel = elbowMount.forward;
             if (currentBarrel.sqrMagnitude > 1e-6f)
             {
-                Quaternion lowerDelta = Quaternion.FromToRotation(currentBarrel.normalized, aimDir);
+                Quaternion lowerDelta = Quaternion.FromToRotation(currentBarrel.normalized, targetBarrelDir);
                 lowerArm.rotation = Quaternion.Slerp(Quaternion.identity, lowerDelta, weight) * lowerArm.rotation;
             }
         }

@@ -138,6 +138,63 @@ namespace ScrapCircuit.Tests.EditMode
             Assert.Greater(GetPrivateFloat(cannon, "_cooldownTimer"), 0.1f);
         }
 
+        [Test]
+        public void ReadyCarryStance_EnabledOnlyOnTorch_TiltsSlightlyDownwardAndSwaysWhileWalking()
+        {
+            GameObject torchGo = new GameObject("TestTorchStance");
+            _created.Add(torchGo);
+            TorchWeaponModule torch = torchGo.AddComponent<TorchWeaponModule>();
+
+            GameObject cannonGo = new GameObject("TestCannonStance");
+            _created.Add(cannonGo);
+            RivetCannonWeaponModule cannon = cannonGo.AddComponent<RivetCannonWeaponModule>();
+
+            Assert.IsTrue(torch.HasReadyCarryStance);
+            Assert.IsFalse(cannon.HasReadyCarryStance);
+
+            Vector3 idleReady = PlayerModularArmRigController.ComputeReadyCarryDirection(
+                Vector3.forward, -17f, 0f, 0f, 3.2f, 4.5f, 0f);
+            Assert.Less(idleReady.y, -0.25f);
+            Assert.Greater(idleReady.y, -0.35f);
+            Assert.AreEqual(0f, idleReady.x, 0.001f);
+
+            // Walking adds subtle lateral sway with opposite phase between left and right arms.
+            Vector3 leftWalk = PlayerModularArmRigController.ComputeReadyCarryDirection(
+                Vector3.forward, -17f, Mathf.PI * 0.5f, 1f, 3.2f, 4.5f, 0f);
+            Vector3 rightWalk = PlayerModularArmRigController.ComputeReadyCarryDirection(
+                Vector3.forward, -17f, Mathf.PI * 0.5f, 1f, 3.2f, 4.5f, Mathf.PI);
+            Assert.Greater(leftWalk.x, 0.05f);
+            Assert.Less(rightWalk.x, -0.05f);
+        }
+
+        [Test]
+        public void ChestForwardAndFireConeClamp_PreventArmsFromTwistingBehindTorso()
+        {
+            // Shoulders aligned along X -> chest faces +Z.
+            Vector3 chestNorth = PlayerArmRigMath.ComputeChestForward(
+                new Vector3(-0.3f, 1.3f, 0f),
+                new Vector3(0.3f, 1.3f, 0f),
+                Vector3.back);
+            Assert.Greater(Vector3.Dot(chestNorth, Vector3.forward), 0.999f);
+
+            // Shoulders rotated 90 deg clockwise -> chest faces +X.
+            Vector3 chestEast = PlayerArmRigMath.ComputeChestForward(
+                new Vector3(0f, 1.3f, 0.3f),
+                new Vector3(0f, 1.3f, -0.3f),
+                Vector3.forward);
+            Assert.Greater(Vector3.Dot(chestEast, Vector3.right), 0.999f);
+
+            // Aiming 180 deg behind torso gets clamped strictly to <= 55 deg from chest forward.
+            Vector3 clampedBehind = PlayerArmRigMath.ClampFlatDirectionToCone(Vector3.back, Vector3.forward, 55f);
+            Assert.AreEqual(55f, Vector3.Angle(Vector3.forward, clampedBehind), 0.1f);
+            Assert.Greater(Vector3.Dot(clampedBehind, Vector3.forward), 0.5f);
+
+            // Aiming within 30 deg passes through untouched.
+            Vector3 slightRight = Quaternion.AngleAxis(30f, Vector3.up) * Vector3.forward;
+            Vector3 passThrough = PlayerArmRigMath.ClampFlatDirectionToCone(slightRight, Vector3.forward, 55f);
+            Assert.Greater(Vector3.Dot(passThrough, slightRight), 0.999f);
+        }
+
         private static void SetPrivateField(object target, string fieldName, object value)
         {
             FieldInfo field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);

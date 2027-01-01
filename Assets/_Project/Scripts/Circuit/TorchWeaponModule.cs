@@ -21,7 +21,7 @@ namespace ScrapCircuit.Circuit
 
         [Header("Emitter Alignment")]
         [SerializeField, Range(0f, 0.99f)] private float ignitionAlignmentDot = 0.92f;
-        [SerializeField, Min(0f)] private float maxIgnitionDelay = 0.08f;
+        [SerializeField, Min(0f)] private float maxIgnitionDelay = 0.05f;
 
         private readonly Collider[] _overlapBuffer = new Collider[16];
         private readonly RaycastHit[] _losBuffer = new RaycastHit[8];
@@ -35,6 +35,7 @@ namespace ScrapCircuit.Circuit
         private bool _isTriggerActive;
         private bool _wasFiring;
 
+        public override bool HasReadyCarryStance => true;
         public Transform FlameEmitterTransform => flameParticles != null ? flameParticles.transform : null;
         public Transform NozzleAnchor => _nozzleAnchor;
 

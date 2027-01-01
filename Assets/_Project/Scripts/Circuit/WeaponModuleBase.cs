@@ -8,6 +8,7 @@ namespace ScrapCircuit.Circuit
         protected LayerMask HitMask { get; private set; }
         public ModuleDefinition Definition { get; private set; }
         public bool IsAimPoseReady { get; private set; } = true;
+        public virtual bool HasReadyCarryStance => false;
 
         public virtual void Initialize(ModuleDefinition definition, Transform ownerRoot, LayerMask hitMask)
         {
