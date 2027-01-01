@@ -388,12 +388,14 @@ MonoBehaviour:
   cameraRig: {fileID: 854902257}
   aimController: {fileID: 476014536}
   visualRoot: {fileID: 205743032}
+  alignControllerCenterToGround: 1
   moveActionReference: {fileID: 0}
   dashActionReference: {fileID: 0}
   debugAdditionalMass: 0
   defaultMoveSpeed: 7.5
   defaultAcceleration: 45
   defaultDeceleration: 55
+  defaultFiringMoveSpeedMultiplier: 0.5
   defaultTurnSpeed: 14
   defaultGravity: -20
 --- !u!143 &476014534
@@ -469,6 +471,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ScrapCircuit.Core::ScrapCircuit.Core.HealthComponent
   baseMaxHealth: 100
   bonusMaxHealth: 0
+  neverDie: 0
 --- !u!114 &476014538
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -704,6 +707,26 @@ MonoBehaviour:
   visualRoot: {fileID: 205743032}
   moveSpeedThreshold: 0.2
   blendDampTime: 0.08
+  stopDampTime: 0.03
+  groundAnimatorLocalY: 1
+  runAnimationReferenceSpeed: 4.2
+  minAnimSpeed: 0.75
+  maxAnimSpeed: 2.25
+  animSpeedDampTime: 0.05
+  enableTurnInPlace: 1
+  turnInPlaceStartAngle: 35
+  turnInPlaceStopAngle: 4
+  turnInPlaceMinSpeed: 160
+  turnInPlaceMaxSpeed: 380
+  turnInPlaceCatchupRate: 4.2
+  turnStepReferenceSpeed: 200
+  turnStepMaxWeight: 0.65
+  turnExitGraceTime: 0.18
+  turnYawDampTime: 0.08
+  maxTurnAnimSpeed: 1.45
+  maxUpperBodyTwist: 60
+  upperBodyTwistSmooth: 14
+  movingBodyAlignSpeed: 16
 --- !u!1 &501417741
 GameObject:
   m_ObjectHideFlags: 0

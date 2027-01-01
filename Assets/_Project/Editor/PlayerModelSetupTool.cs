@@ -123,15 +123,9 @@ namespace ScrapCircuit.Editor
             }
 
             importer.animationType = ModelImporterAnimationType.Human;
-            if (sourceAvatar == null)
-            {
-                importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
-            }
-            else
-            {
-                importer.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
-                importer.sourceAvatar = sourceAvatar;
-            }
+            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            importer.sourceAvatar = null;
+            importer.autoGenerateAvatarMappingIfUnspecified = true;
 
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
             importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
