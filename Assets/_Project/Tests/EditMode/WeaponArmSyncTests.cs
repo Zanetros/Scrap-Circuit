@@ -195,6 +195,47 @@ namespace ScrapCircuit.Tests.EditMode
             Assert.Greater(Vector3.Dot(passThrough, slightRight), 0.999f);
         }
 
+        [Test]
+        public void TorchWeaponModule_RapidRefireWhileLingeringParticlesAlive_RestartsEmission()
+        {
+            GameObject owner = new GameObject("TestTorchRapidOwner");
+            _created.Add(owner);
+
+            GameObject weaponGo = new GameObject("TestTorchRapid");
+            weaponGo.transform.SetParent(owner.transform, false);
+            TorchWeaponModule torch = weaponGo.AddComponent<TorchWeaponModule>();
+
+            GameObject vfxGo = new GameObject("TorchFlameVFX");
+            vfxGo.transform.SetParent(weaponGo.transform, false);
+            ParticleSystem ps = vfxGo.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.startLifetime = 0.4f;
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            SetPrivateField(torch, "flameParticles", ps);
+
+            ModuleDefinition def = ScriptableObject.CreateInstance<ModuleDefinition>();
+            def.moduleId = "torch_rapid";
+            _created.Add(def);
+
+            torch.Initialize(def, owner.transform, ~0);
+            torch.SetAimPoseReady(true);
+
+            // Start firing and ensure at least one live particle exists.
+            torch.TickWeapon(true, Vector3.forward, Vector3.forward * 5f, 0.02f);
+            ps.Emit(1);
+            Assert.IsTrue(ps.isEmitting);
+
+            // Release trigger: StopEmitting leaves isPlaying==true while lingering particle is alive, but isEmitting==false.
+            torch.TickWeapon(false, Vector3.forward, Vector3.forward * 5f, 0.02f);
+            Assert.IsFalse(ps.isEmitting);
+
+            // Immediately press trigger again before lingering particles die (and before arm lowers) -> MUST resume emission!
+            torch.TickWeapon(true, Vector3.forward, Vector3.forward * 5f, 0.02f);
+            Assert.IsTrue(ps.isEmitting);
+        }
+
         private static void SetPrivateField(object target, string fieldName, object value)
         {
             FieldInfo field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);

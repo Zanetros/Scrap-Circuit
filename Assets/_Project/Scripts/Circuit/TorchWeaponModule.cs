@@ -94,6 +94,10 @@ namespace ScrapCircuit.Circuit
                 _tickTimer = 0.1f;
                 SetFlameActive(true);
             }
+            else if (flameParticles != null && !flameParticles.isEmitting)
+            {
+                flameParticles.Play(true);
+            }
 
             _tickTimer -= deltaTime;
             if (_tickTimer <= 0f)
@@ -353,12 +357,12 @@ namespace ScrapCircuit.Circuit
             {
                 if (active)
                 {
-                    if (!flameParticles.isPlaying)
+                    if (!flameParticles.isEmitting)
                     {
-                        flameParticles.Play();
+                        flameParticles.Play(true);
                     }
                 }
-                else if (flameParticles.isPlaying)
+                else if (flameParticles.isEmitting)
                 {
                     flameParticles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
                 }

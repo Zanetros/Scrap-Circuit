@@ -34,12 +34,12 @@ namespace ScrapCircuit.Enemies
             {
                 if (active)
                 {
-                    if (!particles.isPlaying)
+                    if (!particles.isEmitting)
                     {
-                        particles.Play();
+                        particles.Play(true);
                     }
                 }
-                else if (particles.isPlaying)
+                else if (particles.isEmitting)
                 {
                     particles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
                 }
