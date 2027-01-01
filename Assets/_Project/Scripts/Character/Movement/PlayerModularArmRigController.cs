@@ -31,8 +31,10 @@ namespace ScrapCircuit.Character
         [SerializeField, Range(-0.35f, 0.35f)] private float upperArmAimPitchBias = -0.10f;
 
         [Header("Ready Carry Stance (Torch)")]
-        [SerializeField, Range(-35f, 0f)] private float readyCarryPitchDegrees = -17f;
-        [SerializeField, Range(-0.6f, 0f)] private float readyUpperArmPitchBias = -0.36f;
+        [SerializeField, Range(-35f, 0f)] private float readyCarryPitchDegrees = -15f;
+        [SerializeField, Range(-0.15f, 0.45f)] private float bentElbowIdleForward = 0.08f;
+        [SerializeField, Range(-0.15f, 0.45f)] private float bentElbowFireForward = 0.18f;
+        [SerializeField, Range(0f, 0.45f)] private float bentElbowOutwardClearance = 0.22f;
         [SerializeField, Min(0.02f)] private float readyCarryBlendDuration = 0.16f;
         [SerializeField, Min(0.015f)] private float readyFireRaiseDuration = 0.045f;
         [SerializeField, Min(0.02f)] private float readyFireLowerDuration = 0.12f;
@@ -147,8 +149,8 @@ namespace ScrapCircuit.Character
                 chestForward,
                 maxFireYawFromChestDegrees);
 
-            ApplyArmStance(_leftUpperArm, _leftLowerArm, _leftElbowMount, chestForward, fireAimDir, _leftCarryProgress, _leftAimProgress, moveFactor, 0f);
-            ApplyArmStance(_rightUpperArm, _rightLowerArm, _rightElbowMount, chestForward, fireAimDir, _rightCarryProgress, _rightAimProgress, moveFactor, Mathf.PI);
+            ApplyArmStance(_leftUpperArm, _leftLowerArm, _leftElbowMount, chestForward, fireAimDir, _leftCarryProgress, _leftAimProgress, moveFactor, 0f, -1f);
+            ApplyArmStance(_rightUpperArm, _rightLowerArm, _rightElbowMount, chestForward, fireAimDir, _rightCarryProgress, _rightAimProgress, moveFactor, Mathf.PI, 1f);
         }
 
         public static Vector3 ComputeReadyCarryDirection(
@@ -377,12 +379,10 @@ namespace ScrapCircuit.Character
             float carryProgress,
             float aimProgress,
             float moveFactor,
-            float armPhaseOffset)
+            float armPhaseOffset,
+            float sideSign)
         {
-            if (carryProgress <= 0.001f && aimProgress <= 0.001f)
-            {
-                return;
-            }
+            if (carryProgress <= 0.001f && aimProgress <= 0.001f) return;
 
             float carryWeight = Mathf.SmoothStep(0f, 1f, carryProgress);
             float aimWeight = Mathf.SmoothStep(0f, 1f, aimProgress);
@@ -399,12 +399,19 @@ namespace ScrapCircuit.Character
                     carryWalkYawAmplitude,
                     armPhaseOffset);
                 Vector3 targetBarrel = Vector3.Slerp(readyDir, fireAimDir, aimWeight).normalized;
-                float upperPitch = Mathf.Lerp(readyUpperArmPitchBias, upperArmAimPitchBias, aimWeight);
-                ApplyArmAimPose(upperArm, lowerArm, elbowMount, targetBarrel, upperPitch, totalWeight);
+                float upperForward = Mathf.Lerp(bentElbowIdleForward, bentElbowFireForward, aimWeight);
+                Vector3 targetUpper = PlayerArmRigMath.ComputeBentElbowUpperArmDirection(
+                    targetBarrel,
+                    chestForward,
+                    sideSign,
+                    upperForward,
+                    bentElbowOutwardClearance);
+                ApplyArmAimPose(upperArm, lowerArm, elbowMount, targetUpper, targetBarrel, totalWeight);
             }
             else
             {
-                ApplyArmAimPose(upperArm, lowerArm, elbowMount, fireAimDir, upperArmAimPitchBias, aimWeight);
+                Vector3 targetUpper = (fireAimDir + Vector3.up * upperArmAimPitchBias).normalized;
+                ApplyArmAimPose(upperArm, lowerArm, elbowMount, targetUpper, fireAimDir, aimWeight);
             }
         }
 
@@ -412,20 +419,16 @@ namespace ScrapCircuit.Character
             Transform upperArm,
             Transform lowerArm,
             Transform elbowMount,
+            Vector3 targetUpperDir,
             Vector3 targetBarrelDir,
-            float upperPitchBias,
             float weight)
         {
-            if (upperArm == null || lowerArm == null || elbowMount == null)
-            {
-                return;
-            }
+            if (upperArm == null || lowerArm == null || elbowMount == null) return;
 
             Vector3 currentUpper = lowerArm.position - upperArm.position;
             if (currentUpper.sqrMagnitude > 1e-6f)
             {
-                Vector3 targetUpper = (targetBarrelDir + Vector3.up * upperPitchBias).normalized;
-                Quaternion upperDelta = Quaternion.FromToRotation(currentUpper.normalized, targetUpper);
+                Quaternion upperDelta = Quaternion.FromToRotation(currentUpper.normalized, targetUpperDir);
                 upperArm.rotation = Quaternion.Slerp(Quaternion.identity, upperDelta, weight) * upperArm.rotation;
             }
 

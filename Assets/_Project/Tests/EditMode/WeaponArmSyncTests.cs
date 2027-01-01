@@ -236,6 +236,24 @@ namespace ScrapCircuit.Tests.EditMode
             Assert.IsTrue(ps.isEmitting);
         }
 
+        [Test]
+        public void ComputeBentElbowUpperArmDirection_KeepsUpperArmDownWithOutwardClearance()
+        {
+            Vector3 leftUpper = PlayerArmRigMath.ComputeBentElbowUpperArmDirection(
+                Vector3.forward, Vector3.forward, -1f, 0.12f, 0.22f);
+            Vector3 rightUpper = PlayerArmRigMath.ComputeBentElbowUpperArmDirection(
+                Vector3.forward, Vector3.forward, 1f, 0.12f, 0.22f);
+
+            // Upper arm stays pointed mostly downward (bent-elbow L-pose, not stretched horizontally forward).
+            Assert.Less(leftUpper.y, -0.9f);
+            Assert.Less(rightUpper.y, -0.9f);
+
+            // Symmetric outward clearance away from torso.
+            Assert.Less(leftUpper.x, -0.15f);
+            Assert.Greater(rightUpper.x, 0.15f);
+            Assert.AreEqual(-leftUpper.x, rightUpper.x, 0.0001f);
+        }
+
         private static void SetPrivateField(object target, string fieldName, object value)
         {
             FieldInfo field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);

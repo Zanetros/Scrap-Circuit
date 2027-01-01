@@ -110,5 +110,29 @@ namespace ScrapCircuit.Character
             float clamped = Mathf.Clamp(signedAngle, -limit, limit);
             return (Quaternion.AngleAxis(clamped, Vector3.up) * refFlat).normalized;
         }
+
+        public static Vector3 ComputeBentElbowUpperArmDirection(
+            Vector3 barrelDir,
+            Vector3 chestForward,
+            float sideSign,
+            float forwardBlend,
+            float outwardBlend)
+        {
+            Vector3 fwd = new Vector3(barrelDir.x, 0f, barrelDir.z);
+            if (fwd.sqrMagnitude <= 0.0001f)
+            {
+                fwd = new Vector3(chestForward.x, 0f, chestForward.z);
+            }
+            fwd = fwd.sqrMagnitude > 0.0001f ? fwd.normalized : Vector3.forward;
+
+            Vector3 chest = new Vector3(chestForward.x, 0f, chestForward.z);
+            chest = chest.sqrMagnitude > 0.0001f ? chest.normalized : fwd;
+
+            Vector3 chestRight = Vector3.Cross(Vector3.up, chest);
+            chestRight = chestRight.sqrMagnitude > 0.0001f ? chestRight.normalized : Vector3.right;
+
+            Vector3 dir = Vector3.down + fwd * forwardBlend + chestRight * (sideSign * outwardBlend);
+            return dir.normalized;
+        }
     }
 }
