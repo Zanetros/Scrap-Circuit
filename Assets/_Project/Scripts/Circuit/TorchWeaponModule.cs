@@ -20,7 +20,7 @@ namespace ScrapCircuit.Circuit
         [SerializeField, Min(0.05f)] private float flameBeamRadius = 0.35f;
 
         [Header("Emitter Alignment")]
-        [SerializeField, Range(0f, 0.99f)] private float ignitionAlignmentDot = 0.65f;
+        [SerializeField, Range(0f, 0.99f)] private float ignitionAlignmentDot = 0.92f;
         [SerializeField, Min(0f)] private float maxIgnitionDelay = 0.08f;
 
         private readonly Collider[] _overlapBuffer = new Collider[16];
@@ -67,6 +67,17 @@ namespace ScrapCircuit.Circuit
             if (flameParticles != null)
             {
                 flameParticles.transform.rotation = Quaternion.LookRotation(_lastFlatAimDirection, Vector3.up);
+            }
+
+            if (!IsAimPoseReady)
+            {
+                _ignitionWaitTimer = 0f;
+                if (_wasFiring)
+                {
+                    _wasFiring = false;
+                    SetFlameActive(false);
+                }
+                return;
             }
 
             if (!_wasFiring)

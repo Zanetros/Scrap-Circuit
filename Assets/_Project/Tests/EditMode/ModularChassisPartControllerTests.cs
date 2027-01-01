@@ -89,6 +89,36 @@ namespace ScrapCircuit.Tests.EditMode
         }
 
         [Test]
+        public void ComputeMountLocalScale_MirrorsOnlyXAxisForBilateralArmSymmetry()
+        {
+            Vector3 leftScale = PlayerModularArmRigController.ComputeMountLocalScale(new Vector3(2f, 2f, 2f), mirrorX: true);
+            Vector3 rightScale = PlayerModularArmRigController.ComputeMountLocalScale(new Vector3(2f, 2f, 2f), mirrorX: false);
+
+            Assert.AreEqual(new Vector3(-0.5f, 0.5f, 0.5f), leftScale);
+            Assert.AreEqual(new Vector3(0.5f, 0.5f, 0.5f), rightScale);
+
+            // Verify left (+90 roll + mirrorX) and right (-90 roll) place +Y outward, -Y inward, and +X downward/back.
+            Quaternion baseDown = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+            Quaternion leftRot = baseDown * Quaternion.AngleAxis(90f, Vector3.forward);
+            Quaternion rightRot = baseDown * Quaternion.AngleAxis(-90f, Vector3.forward);
+
+            Vector3 leftValveDir = leftRot * Vector3.up;
+            Vector3 rightValveDir = rightRot * Vector3.up;
+            Assert.Greater(Vector3.Dot(leftValveDir, Vector3.left), 0.999f);
+            Assert.Greater(Vector3.Dot(rightValveDir, Vector3.right), 0.999f);
+
+            Vector3 leftCylinderDir = leftRot * Vector3.down;
+            Vector3 rightCylinderDir = rightRot * Vector3.down;
+            Assert.Greater(Vector3.Dot(leftCylinderDir, Vector3.right), 0.999f);
+            Assert.Greater(Vector3.Dot(rightCylinderDir, Vector3.left), 0.999f);
+
+            Vector3 leftSideValveDir = leftRot * Vector3.left; // mirrored +X
+            Vector3 rightSideValveDir = rightRot * Vector3.right;
+            Assert.Greater(Vector3.Dot(leftSideValveDir, Vector3.back), 0.999f);
+            Assert.Greater(Vector3.Dot(rightSideValveDir, Vector3.back), 0.999f);
+        }
+
+        [Test]
         public void ModuleWithKeepDefaultPartVisible_LeavesLimbVisible()
         {
             CreateModularPlayer(out ChassisSocketSystem sockets, out ModularChassisPartController controller, out Dictionary<string, Renderer> renderers);

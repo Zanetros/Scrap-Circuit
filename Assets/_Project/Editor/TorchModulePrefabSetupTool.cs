@@ -16,7 +16,7 @@ namespace ScrapCircuit.Editor
 
         private const string VisualRootName = "TorchModelVisual";
         private const string PrefKey = "ScrapCircuit.TorchPrefabsAppliedRev";
-        private const int CurrentRev = 1;
+        private const int CurrentRev = 2;
 
         private const float PlayerTorchLength = 0.78f;
         private const float PickupTorchLocalLength = 1.15f;
@@ -28,6 +28,8 @@ namespace ScrapCircuit.Editor
             public readonly float RawLength;
             public readonly Vector3 RotatedMin;
             public readonly Vector3 RotatedCenter;
+            public readonly Vector2 CollarCenterXY;
+            public readonly Vector2 NozzleCenterXY;
             public readonly int LengthAxis;
             public readonly float NozzleSign;
 
@@ -36,6 +38,8 @@ namespace ScrapCircuit.Editor
                 float rawLength,
                 Vector3 rotatedMin,
                 Vector3 rotatedCenter,
+                Vector2 collarCenterXY,
+                Vector2 nozzleCenterXY,
                 int lengthAxis,
                 float nozzleSign)
             {
@@ -43,6 +47,8 @@ namespace ScrapCircuit.Editor
                 RawLength = rawLength;
                 RotatedMin = rotatedMin;
                 RotatedCenter = rotatedCenter;
+                CollarCenterXY = collarCenterXY;
+                NozzleCenterXY = nozzleCenterXY;
                 LengthAxis = lengthAxis;
                 NozzleSign = nozzleSign;
             }
@@ -124,7 +130,9 @@ namespace ScrapCircuit.Editor
                 Transform vfx = root.transform.Find("TorchFlameVFX");
                 if (vfx != null)
                 {
-                    vfx.localPosition = new Vector3(0f, 0f, PlayerTorchLength - 0.01f);
+                    float uniformScale = PlayerTorchLength / Mathf.Max(0.0001f, metrics.RawLength);
+                    Vector2 nozzleOffset = (metrics.NozzleCenterXY - metrics.CollarCenterXY) * uniformScale;
+                    vfx.localPosition = new Vector3(nozzleOffset.x, nozzleOffset.y, PlayerTorchLength - 0.01f);
                     vfx.localRotation = Quaternion.identity;
                 }
 
@@ -239,7 +247,7 @@ namespace ScrapCircuit.Editor
 
             Vector3 pivotRef = centerPivot
                 ? metrics.RotatedCenter
-                : new Vector3(metrics.RotatedCenter.x, metrics.RotatedCenter.y, metrics.RotatedMin.z);
+                : new Vector3(metrics.CollarCenterXY.x, metrics.CollarCenterXY.y, metrics.RotatedMin.z);
             instTf.localPosition = -pivotRef * uniformScale;
 
             if (torchMaterial != null)
@@ -334,7 +342,38 @@ namespace ScrapCircuit.Editor
                 rotMax = Vector3.Max(rotMax, rp);
             }
 
-            metrics = new ModelMetrics(align, rawLength, rotMin, (rotMin + rotMax) * 0.5f, lengthAxis, nozzleSign);
+            Vector3 rotCenter = (rotMin + rotMax) * 0.5f;
+            float rotLenZ = Mathf.Max(0.0001f, rotMax.z - rotMin.z);
+            Vector2 collarMin = new Vector2(float.PositiveInfinity, float.PositiveInfinity);
+            Vector2 collarMax = new Vector2(float.NegativeInfinity, float.NegativeInfinity);
+            Vector2 nozzleMin = new Vector2(float.PositiveInfinity, float.PositiveInfinity);
+            Vector2 nozzleMax = new Vector2(float.NegativeInfinity, float.NegativeInfinity);
+            bool hasCollar = false;
+            bool hasNozzle = false;
+
+            for (int i = 0; i < pts.Count; i++)
+            {
+                Vector3 rp = align * pts[i];
+                float u = (rp.z - rotMin.z) / rotLenZ;
+                Vector2 xy = new Vector2(rp.x, rp.y);
+                if (u <= 0.14f)
+                {
+                    collarMin = Vector2.Min(collarMin, xy);
+                    collarMax = Vector2.Max(collarMax, xy);
+                    hasCollar = true;
+                }
+                else if (u >= 0.88f)
+                {
+                    nozzleMin = Vector2.Min(nozzleMin, xy);
+                    nozzleMax = Vector2.Max(nozzleMax, xy);
+                    hasNozzle = true;
+                }
+            }
+
+            Vector2 collarCenterXY = hasCollar ? (collarMin + collarMax) * 0.5f : new Vector2(rotCenter.x, rotCenter.y);
+            Vector2 nozzleCenterXY = hasNozzle ? (nozzleMin + nozzleMax) * 0.5f : collarCenterXY;
+
+            metrics = new ModelMetrics(align, rawLength, rotMin, rotCenter, collarCenterXY, nozzleCenterXY, lengthAxis, nozzleSign);
             return true;
         }
 

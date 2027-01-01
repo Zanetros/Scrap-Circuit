@@ -90,38 +90,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &3135600020534279385
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1924692999809057553}
-  m_Layer: 0
-  m_Name: TorchModelVisual
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1924692999809057553
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3135600020534279385}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 4238482497352290570}
-  m_Father: {fileID: 4674729084781877872}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3423074167452521379
 GameObject:
   m_ObjectHideFlags: 0
@@ -5470,7 +5438,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1924692999809057553}
+  - {fileID: 288154982781965269}
   m_Father: {fileID: 846586747858794858}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &573081069871140645
@@ -5618,13 +5586,45 @@ Transform:
   - {fileID: 4808475635406520845}
   m_Father: {fileID: 2322958071314481003}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &4420463502479177441
+--- !u!1 &8806149181140528904
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 288154982781965269}
+  m_Layer: 0
+  m_Name: TorchModelVisual
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &288154982781965269
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8806149181140528904}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3126160077883752401}
+  m_Father: {fileID: 4674729084781877872}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &3236086447135643706
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 1924692999809057553}
+    m_TransformParent: {fileID: 288154982781965269}
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 788db76a71122df47adfe6938c5ed171, type: 3}
       propertyPath: m_LocalScale.x
@@ -5640,11 +5640,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 788db76a71122df47adfe6938c5ed171, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.1468103
+      value: -0.146304
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 788db76a71122df47adfe6938c5ed171, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.0000000062584866
+      value: -0.017335542
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 788db76a71122df47adfe6938c5ed171, type: 3}
       propertyPath: m_LocalPosition.z
@@ -5687,8 +5687,8 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 788db76a71122df47adfe6938c5ed171, type: 3}
---- !u!4 &4238482497352290570 stripped
+--- !u!4 &3126160077883752401 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 788db76a71122df47adfe6938c5ed171, type: 3}
-  m_PrefabInstance: {fileID: 4420463502479177441}
+  m_PrefabInstance: {fileID: 3236086447135643706}
   m_PrefabAsset: {fileID: 0}

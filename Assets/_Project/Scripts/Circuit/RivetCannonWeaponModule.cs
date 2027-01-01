@@ -21,28 +21,44 @@ namespace ScrapCircuit.Circuit
         [SerializeField, Min(0.05f)] private float projectileRadius = 0.22f;
         [SerializeField, Min(4)] private int initialPoolSize = 12;
         [SerializeField, Min(8)] private int maxPoolSize = 48;
+        [SerializeField, Min(0f)] private float shotBufferDuration = 0.25f;
 
         private BasicProjectilePool _pool;
         private float _cooldownTimer;
+        private float _pendingShotTimer;
 
         public override void Initialize(ModuleDefinition definition, Transform ownerRoot, LayerMask hitMask)
         {
             base.Initialize(definition, ownerRoot, hitMask);
+            _pendingShotTimer = 0f;
             InitializePool();
         }
 
         public override void TickWeapon(bool isTriggerHeld, Vector3 aimDirection, Vector3 aimWorldPoint, float deltaTime)
         {
+            float safeDt = Mathf.Max(0f, deltaTime);
             if (_cooldownTimer > 0f)
             {
-                _cooldownTimer = Mathf.Max(0f, _cooldownTimer - deltaTime);
+                _cooldownTimer = Mathf.Max(0f, _cooldownTimer - safeDt);
             }
 
-            if (!isTriggerHeld || _cooldownTimer > 0f || _pool == null)
+            if (_pendingShotTimer > 0f)
+            {
+                _pendingShotTimer = Mathf.Max(0f, _pendingShotTimer - safeDt);
+            }
+
+            if (isTriggerHeld && _cooldownTimer <= 0f)
+            {
+                _pendingShotTimer = Mathf.Max(_pendingShotTimer, shotBufferDuration);
+            }
+
+            bool wantsToFire = isTriggerHeld || _pendingShotTimer > 0f;
+            if (!wantsToFire || !IsAimPoseReady || _cooldownTimer > 0f || _pool == null)
             {
                 return;
             }
 
+            _pendingShotTimer = 0f;
             _cooldownTimer = 1f / Mathf.Max(0.1f, fireRate);
 
             Vector3 spawnPos = muzzlePoint != null ? muzzlePoint.position : transform.position;
@@ -91,7 +107,13 @@ namespace ScrapCircuit.Circuit
 
         public override void OnDetached()
         {
+            _pendingShotTimer = 0f;
             CleanupPool();
+        }
+
+        private void OnDisable()
+        {
+            _pendingShotTimer = 0f;
         }
 
         private void OnDestroy()
