@@ -14,10 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: ScrapCircuit.Circuit::ScrapCircuit.Circuit.ModuleDefinition
   moduleId: torch_welder
   displayName: Cutting Torch
-  icon: {fileID: 190574183167641529, guid: 6de04f21e9cbcab43a2011129b5bd18d, type: 3}
+  icon: {fileID: 21300000, guid: 6de04f21e9cbcab43a2011129b5bd18d, type: 3}
+  allowedSlotCategory: 0
   displayDamage: 40
   damageUnitLabel: /s
   rangeCategory: 0
   mass: 4
+  moveSpeedMultiplier: 1
+  dashCooldownMultiplier: 1
+  dashDurationMultiplier: 1
   equippedPrefab: {fileID: 9036727204242312614, guid: ee0ef0d3143a4864f8437be191e84c53, type: 3}
   pickupPrefab: {fileID: 5643133813763671349, guid: 850644e1ffd76f049a007e3306fda81a, type: 3}
+  keepDefaultSocketPartVisible: 0
