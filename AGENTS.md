@@ -6,6 +6,7 @@ Unity 6 (`6000.3.24f1`) isometric action roguelite. Keep context small; rely on 
 1. **Orient in 1 call**: Run `.\Tools\sc.cmd map` instead of recursive directory scans.
 2. **Read APIs before implementations**: Run `.\Tools\sc.cmd api <Filter>` to inspect public types/members before opening large `.cs` files.
 3. **Verify deterministically**: Run `.\Tools\sc.cmd check` after every C# or `.asmdef` change. Fix all `[ERR]` items before finishing.
+4. **Art Direction (Mandatory for all visual assets)**: Before creating or editing any concept art, 3D model, texture, material, enemy, environment, prop, VFX, or UI asset, ALWAYS read `Concepts/ART_DIRECTION.md` to enforce consistent style, palette, silhouettes, and modular coupling standards.
 
 ## Architecture & Assembly DAG (Enforced by `Tools/check.ps1`)
 - `Core` -> (none)
