@@ -50,13 +50,15 @@ namespace ScrapCircuit.Editor
             ConfigureModelImporter(LeftDashAnimPath, playerAvatar, false);
             ConfigureModelImporter(RightDashAnimPath, playerAvatar, false);
 
-            AnimationClip idleClip = LoadFirstAnimationClip(IdleAnimPath);
+            AnimationClip rawIdleClip = LoadFirstAnimationClip(IdleAnimPath);
             AnimationClip runForwardClip = LoadFirstAnimationClip(RunAnimPath);
-            if (idleClip == null || runForwardClip == null)
+            if (rawIdleClip == null || runForwardClip == null)
             {
                 Debug.LogError("[PlayerModelSetup] Failed to load Idle or Running AnimationClip.");
                 return;
             }
+
+            AnimationClip idleClip = PlayerIdleAnimGenerator.GenerateRoboticIdleClip(rawIdleClip);
 
             AnimationClip centeredForwardClip =
                 PlayerAnimSymmetrizer.BuildAndSaveCenteredForwardClip(runForwardClip);

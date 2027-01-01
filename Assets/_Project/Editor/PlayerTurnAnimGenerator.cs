@@ -35,7 +35,8 @@ namespace ScrapCircuit.Editor
         [MenuItem("Tools/Scrap Circuit/Generate Turn-In-Place Animations")]
         public static void GenerateTurnAnimationsAndUpdateController()
         {
-            AnimationClip idleClip = LoadFirstAnimationClip(IdleAnimPath);
+            AnimationClip idleClip = PlayerIdleAnimGenerator.LoadOrGenerateRoboticIdleClip()
+                ?? LoadFirstAnimationClip(IdleAnimPath);
             if (idleClip == null)
             {
                 Debug.LogError($"[PlayerTurnAnimGenerator] Could not load Idle clip from {IdleAnimPath}");
